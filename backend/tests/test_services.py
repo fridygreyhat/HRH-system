@@ -41,7 +41,7 @@ def test_services_reach_fhi360_finance_after_rpm_approval(api, period, db):
                                           "period_id": period["id"], "allocated_amount": 1_000_000})
     for key, rate in (("svc_sns_testing", 1000), ("svc_cart_refill", 500), ("svc_index_testing", 700)):
         rule = api.post("/admin/rate-rules", "fhifin1", {"category_id": cat["id"], "component_name": key, "unit_type": "PER_UNIT",
-                                                         "measure_key": key, "rate_value": rate, "effective_start_date": "2020-01-01"})
+                                                         "measure_key": key, "rate_value": rate, "effective_start_date": "2015-01-01"})
         api.post(f"/admin/rate-rules/{rule['id']}/approve", "rpm1")
     api.put("/admin/services/svc_index_testing", "central1", {"key": "svc_index_testing", "label_en": "Index testing (clients tested)", "cadre_ids": [3]})
 

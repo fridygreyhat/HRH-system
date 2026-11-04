@@ -137,7 +137,7 @@ function DayCalendar({
           {num(log.entries.length)} {t('days').toLowerCase()} · {num(log.totals.hours)} {t('hours').toLowerCase()}
         </span>
       </div>
-      <p className="muted small">{log.can_edit ? t('calendarHint') : t('locked')}</p>
+      <p className="muted small">{log.can_edit ? t('calendarHint') : log.status === 'DRAFT' && log.period.status === 'CLOSED' ? t('periodClosedDraft') : t('locked')}</p>
       <div className="calendar" role="grid" aria-label={t('calendar')}>
         {(lang === 'sw' ? WEEK_SW : WEEK_EN).map((d) => (
           <div key={d} className="calendar-head" role="columnheader">
@@ -333,7 +333,7 @@ export function WorkLogEditor({ logId, onBack }: { logId: number; onBack: () => 
 
       <TotalsPanel log={log} lang={lang} title={t('totals')} />
 
-      {log.can_edit && <SubmitPanel log={log} onSubmitted={setData} />}
+      {log.available_actions.includes('submit') && <SubmitPanel log={log} onSubmitted={setData} />}
 
       {log.available_actions.includes('cancel') && (
         <div className="row">

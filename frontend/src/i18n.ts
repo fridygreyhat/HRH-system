@@ -76,6 +76,10 @@ const DICT = {
   saving: { en: 'Saving…', sw: 'Inahifadhi…' },
   saved: { en: 'Saved', sw: 'Imehifadhiwa' },
   locked: { en: 'This work log is locked while it is being reviewed.', sw: 'Kumbukumbu hii imefungwa wakati inapitiwa.' },
+  periodClosedDraft: {
+    en: 'This pay period is closed, so this draft can no longer be edited. You can still submit it.',
+    sw: 'Kipindi hiki cha malipo kimefungwa, kwa hiyo rasimu hii haiwezi kuhaririwa tena. Bado unaweza kuiwasilisha.',
+  },
   returnedTitle: { en: 'Returned for correction', sw: 'Imerudishwa kwa marekebisho' },
   reviewerSays: { en: 'Reviewer comment', sw: 'Maoni ya mhakiki' },
   otpTitle: { en: 'Confirm your verified work log', sw: 'Thibitisha kumbukumbu yako iliyohakikiwa' },

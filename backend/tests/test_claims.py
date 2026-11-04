@@ -30,7 +30,7 @@ def test_no_payment_without_active_approved_rule(api, period, db):
     assert preview["amount"] == 0 and any("No active approved rate rule" in e for e in preview["exceptions"])
 
     rule = api.post("/admin/rate-rules", "fhifin1", {"category_id": cat["id"], "cadre_id": 2, "component_name": "Per HTS client", "unit_type": "PER_UNIT",
-                                                     "measure_key": "hts_clients_registered", "rate_value": 100, "effective_start_date": "2020-01-01"})
+                                                     "measure_key": "hts_clients_registered", "rate_value": 100, "effective_start_date": "2015-01-01"})
     claim = api.post("/claims", "fhifin1", {"work_log_id": log["id"], "category_id": cat["id"]})
     assert claim["status"] == "VALIDATION_NEEDED" and claim["amount"] == 0  # pending rule is not used
     api.post(f"/admin/rate-rules/{rule['id']}/approve", "fhifin2", expect=403)  # finance cannot approve rates

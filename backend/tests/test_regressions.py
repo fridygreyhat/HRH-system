@@ -143,6 +143,45 @@ def test_route_c_claim_without_a_cso_goes_to_fhi360_finance(api, db, period):
     assert api.post(f"/claims/{claim['id']}/actions/cancel", "fhifin1", {"comment": "No CSO assigned"})["status"] == "CANCELLED"
 
 
+# Closing a pay period
+def _set_period_status(api, period, status):
+    row = {k: period[k] for k in ("start_date", "end_date", "period_label")}
+    api.put(f"/admin/pay-periods/{period['id']}", "central1", {**row, "status": status})
+
+
+def test_closed_period_freezes_a_draft_but_it_can_still_be_submitted(api, period):
+    log = draft_log(api, "chw1", period)
+    day = log["entries"][0]["entry_date"]
+    _set_period_status(api, period, "CLOSED")
+    url = f"/worklogs/{log['id']}"
+    detail = api.get(url, "chw1")
+    assert detail["can_edit"] is False and "submit" in detail["available_actions"]
+    api.put(f"{url}/entries/{day}", "chw1", ENTRY["CHW"](day), expect=409)
+    api.call("DELETE", f"{url}/entries/{day}", "chw1", expect=409)
+    api.put(url, "chw1", {"period_comment": "Late"}, expect=409)
+    assert api.post(f"{url}/actions/submit", "chw1", {"attest": True})["status"] == "PENDING_CTC_VERIFICATION"
+
+
+def test_reopening_a_period_unfreezes_its_drafts(api, period):
+    log = draft_log(api, "chw1", period)
+    day = log["entries"][0]["entry_date"]
+    _set_period_status(api, period, "CLOSED")
+    _set_period_status(api, period, "OPEN")
+    assert api.put(f"/worklogs/{log['id']}/entries/{day}", "chw1", ENTRY["CHW"](day))["can_edit"] is True
+
+
+def test_a_log_returned_after_the_period_closed_can_be_corrected(api, period):
+    log = draft_log(api, "chw1", period)
+    day = log["entries"][0]["entry_date"]
+    url = f"/worklogs/{log['id']}"
+    api.post(f"{url}/actions/submit", "chw1", {"attest": True})
+    _set_period_status(api, period, "CLOSED")
+    api.post(f"{url}/actions/return", "supervisor1", {"comment": "Check the hours"})
+    assert api.get(url, "chw1")["can_edit"] is True
+    api.put(f"{url}/entries/{day}", "chw1", ENTRY["CHW"](day))
+    assert api.post(f"{url}/actions/submit", "chw1", {"attest": True})["status"] == "PENDING_CTC_VERIFICATION"
+
+
 # Declared units
 @pytest.mark.parametrize("units", [{"days": -1}, {"days": 10, "clients_followed_up": -1}])
 def test_negative_declared_units_are_refused(api, db, period, units):

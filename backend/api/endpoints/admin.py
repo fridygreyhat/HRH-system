@@ -131,8 +131,10 @@ def _crud(path: str, model, write_roles: tuple[str, ...], order_by=None, pk="id"
         return to_dict(row)
 
 
-def _one_salary_category(db: Session, item, row_id: Optional[int]) -> None:
-    """Each cadre is paid from one SALARY category; otherwise an approved log would create a salary claim per category."""
+def _check_claim_category(db: Session, item, row_id: Optional[int]) -> None:
+    """Form types are matched exactly, so `salary` would quietly create no claims. Each cadre is then paid from one
+    SALARY category; otherwise an approved log would create a salary claim per category."""
+    item.form_type = (item.form_type or "").strip().upper() or None
     if item.form_type != SALARY_FORM_TYPE or item.is_active is False or item.requires_work_log is False:
         return
     clash = db.query(ClaimCategory).filter(
@@ -155,7 +157,7 @@ _crud("community-areas", CommunityArea, (CENTRAL_ADMIN,), CommunityArea.name)
 _crud("sections", Section, (CENTRAL_ADMIN,), Section.code, pk="code")
 _crud("pay-periods", PayPeriod, (CENTRAL_ADMIN, FHI360_FINANCE), PayPeriod.start_date.desc())
 _crud("funding-sources", FundingSource, (FHI360_FINANCE,), FundingSource.name)
-_crud("claim-categories", ClaimCategory, (FHI360_FINANCE,), ClaimCategory.name, validate=_one_salary_category)
+_crud("claim-categories", ClaimCategory, (FHI360_FINANCE,), ClaimCategory.name, validate=_check_claim_category)
 
 
 # --- Facility location, set on site -------------------------------------------------------

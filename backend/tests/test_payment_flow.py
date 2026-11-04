@@ -40,7 +40,7 @@ def test_timesheet_and_services_reach_the_right_finance(api, period, db):
         for extra in ({}, {"facility_id": facility_id}):
             rule = api.post("/admin/rate-rules", "fhifin1", {"category_id": services_cat["id"], "component_name": "SNS testing", "unit_type": "PER_UNIT",
                                                              "measure_key": "svc_sns_testing", "rate_value": 1500 if extra else 1000,
-                                                             "effective_start_date": "2020-01-01", **extra})
+                                                             "effective_start_date": "2015-01-01", **extra})
             api.post(f"/admin/rate-rules/{rule['id']}/approve", "rpm1")
         # The timesheet pays the monthly salary on the staff record, set through a change request (two admins).
         req = api.call("PATCH", f"/staff/{staff.id}", "central1", json={"changes": {"monthly_salary": 250000}, "reason": "Contract"})

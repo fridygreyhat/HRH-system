@@ -383,7 +383,8 @@ export interface BatchLine {
   claim_id: number;
   staff_id: number;
   staff_name: string;
-  phone: string;
+  /** Finance roles only, like payment_account */
+  phone?: string;
   cadre: string;
   facility: string;
   region: string;

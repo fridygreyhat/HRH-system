@@ -85,7 +85,7 @@ def test_rate_rules_are_decided_in_scope(api, db):
 
     iringa = db.query(Region).filter(Region.name == "Iringa").one()
     body = {"category_id": category_id(db, "A"), "region_id": iringa.id, "component_name": "SEC regional", "unit_type": "FIXED",
-            "rate_value": 1, "effective_start_date": "2020-01-01"}
+            "rate_value": 1, "effective_start_date": "2015-01-01"}
     api.post("/admin/rate-rules", "csofin1", body, expect=403)  # CSOs never price FHI360 routes
     rule = api.post("/admin/rate-rules", "fhifin1", body)
     api.post(f"/admin/rate-rules/{rule['id']}/approve", "rpm2", expect=403)  # Njombe RPM, Iringa rate

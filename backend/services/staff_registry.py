@@ -62,7 +62,8 @@ def validate_changes(db: Session, staff: Staff, changes: dict) -> None:
             raise HTTPException(status_code=422, detail="monthly_salary must be zero or more")
     if changes.get("payment_method") not in (None, "MOBILE_WALLET", "BANK"):
         raise HTTPException(status_code=422, detail="payment_method must be MOBILE_WALLET or BANK")
-    check_payment_method(db, changes.get("cadre_id", staff.cadre_id), changes.get("payment_method", staff.payment_method))
+    if "cadre_id" in changes or "payment_method" in changes:  # other edits must not be blocked by an older wallet on file
+        check_payment_method(db, changes.get("cadre_id", staff.cadre_id), changes.get("payment_method", staff.payment_method))
 
 
 def check_payment_method(db: Session, cadre_id: Optional[int], method: Optional[str]) -> None:
