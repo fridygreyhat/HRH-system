@@ -12,7 +12,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, true
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from ...core import audit as system_audit
@@ -200,6 +200,8 @@ async def tracker_import(file: UploadFile = File(...), db: Session = Depends(get
                     if delta:
                         db.add(BudgetTransaction(budget_line_id=line.id, kind="IMPORT_ADJUST", amount=delta, actor_id=current.id, reason=f"Tracker import {file.filename}"))
                     log.success_count += 1
+            except DataError:
+                errors.append({"line": line_no, "error": "A value is too long"})
             except (ValueError, KeyError, InvalidOperation, AttributeError) as e:
                 errors.append({"line": line_no, "error": "A required cell is empty" if isinstance(e, AttributeError) else str(e)})
     except csv.Error as e:

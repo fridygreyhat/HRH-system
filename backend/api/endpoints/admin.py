@@ -2,7 +2,7 @@
 from datetime import date
 from typing import Any, List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, create_model
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy.exc import IntegrityError
@@ -23,7 +23,7 @@ from ...core.roles import (
     SUPERVISOR,
     SYSTEM_ADMIN,
 )
-from ...core.security import CurrentUser, get_current_user, get_user_roles, hash_password, load_current_user, require_roles
+from ...core.security import CurrentUser, NewPassword, get_current_user, get_user_roles, hash_password, load_current_user, require_roles
 from ...core.serialize import mask_phone, to_dict
 from ...core.settings import DEFAULTS, SETTING_DESCRIPTIONS, all_settings
 from ...db.session import get_db
@@ -56,6 +56,7 @@ from ...models import (
     utcnow,
 )
 from ...services import notifications
+from ...services.claims import SALARY_FORM_TYPE
 from ...services.forms import cadre_out
 from ...services.templates import EVENTS, LANGUAGES, PROTECTED_EVENTS
 from .staff import StaffCreate, new_staff_record
@@ -85,8 +86,11 @@ def _schema(model) -> type[BaseModel]:
     return create_model(f"{model.__name__}In", **fields)
 
 
-def _crud(path: str, model, write_roles: tuple[str, ...], order_by=None, pk="id") -> None:
-    """List/create/update for configuration tables; any signed-in user reads, `write_roles` change."""
+def _crud(path: str, model, write_roles: tuple[str, ...], order_by=None, pk="id", validate=None) -> None:
+    """List/create/update for configuration tables; any signed-in user reads, `write_roles` change.
+
+    `validate(db, item, row_id)` may refuse a change that the columns alone cannot rule out.
+    """
     schema = _schema(model)
     order = order_by if order_by is not None else getattr(model, pk)
 
@@ -96,6 +100,8 @@ def _crud(path: str, model, write_roles: tuple[str, ...], order_by=None, pk="id"
 
     @router.post(f"/{path}", status_code=201, name=f"create_{path}")
     def create_item(item: schema, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(*write_roles))):  # type: ignore[valid-type]
+        if validate:
+            validate(db, item, None)
         row = model(**item.model_dump())
         db.add(row)
         try:
@@ -109,9 +115,13 @@ def _crud(path: str, model, write_roles: tuple[str, ...], order_by=None, pk="id"
 
     @router.put(f"/{path}/{{item_id}}", name=f"update_{path}")
     def update_item(item_id: str, item: schema, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(*write_roles))):  # type: ignore[valid-type]
+        if pk == "id" and not item_id.isdecimal():
+            raise HTTPException(status_code=404, detail="Not found")
         row = db.get(model, int(item_id) if pk == "id" else item_id)
         if not row:
             raise HTTPException(status_code=404, detail="Not found")
+        if validate:
+            validate(db, item, row.id)
         before = to_dict(row)
         for key, value in item.model_dump().items():
             if key != pk:
@@ -119,6 +129,20 @@ def _crud(path: str, model, write_roles: tuple[str, ...], order_by=None, pk="id"
         system_audit.record(db, current, path, item_id, "update", before=before, after=item.model_dump())
         _commit(db)
         return to_dict(row)
+
+
+def _one_salary_category(db: Session, item, row_id: Optional[int]) -> None:
+    """Each cadre is paid from one SALARY category; otherwise an approved log would create a salary claim per category."""
+    if item.form_type != SALARY_FORM_TYPE or item.is_active is False or item.requires_work_log is False:
+        return
+    clash = db.query(ClaimCategory).filter(
+        ClaimCategory.form_type == SALARY_FORM_TYPE, ClaimCategory.is_active.is_(True), ClaimCategory.requires_work_log.is_(True),
+        ClaimCategory.cadre_id == item.cadre_id if item.cadre_id else ClaimCategory.cadre_id.is_(None),
+        ClaimCategory.id != (row_id or -1),
+    ).first()
+    if clash:
+        who = "this cadre" if item.cadre_id else "all cadres"
+        raise HTTPException(status_code=409, detail=f"'{clash.name}' is already the active SALARY category for {who}. Deactivate it or choose another cadre.")
 
 
 _crud("organizations", Organization, (CENTRAL_ADMIN,), Organization.name)
@@ -131,7 +155,7 @@ _crud("community-areas", CommunityArea, (CENTRAL_ADMIN,), CommunityArea.name)
 _crud("sections", Section, (CENTRAL_ADMIN,), Section.code, pk="code")
 _crud("pay-periods", PayPeriod, (CENTRAL_ADMIN, FHI360_FINANCE), PayPeriod.start_date.desc())
 _crud("funding-sources", FundingSource, (FHI360_FINANCE,), FundingSource.name)
-_crud("claim-categories", ClaimCategory, (FHI360_FINANCE,), ClaimCategory.name)
+_crud("claim-categories", ClaimCategory, (FHI360_FINANCE,), ClaimCategory.name, validate=_one_salary_category)
 
 
 # --- Facility location, set on site -------------------------------------------------------
@@ -375,6 +399,9 @@ def rate_rules(db: Session = Depends(get_db), _: CurrentUser = Depends(require_r
 @router.post("/rate-rules", status_code=201)
 def propose_rate_rule(body: RateRuleIn, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(FHI360_FINANCE, CSO_FINANCE))):
     """Proposed rules are inactive until approved by an RPM or oversight manager other than the proposer."""
+    for model, value, label in ((ClaimCategory, body.category_id, "category"), (Cadre, body.cadre_id, "cadre"), (Region, body.region_id, "region")):
+        if value is not None and not db.get(model, value):
+            raise HTTPException(status_code=422, detail=f"Unknown {label}")
     if body.unit_type == "PER_UNIT" and not body.measure_key:
         raise HTTPException(status_code=422, detail="PER_UNIT rules must name the work-log measure they count")
     if body.measure_key:
@@ -481,7 +508,7 @@ class ScopeIn(BaseModel):
 
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=100)
-    password: str = Field(min_length=8, max_length=72)
+    password: NewPassword
     full_name: str = Field(min_length=1, max_length=255)
     phone: str = Field(pattern=r"^\+?\d{9,15}$")
     email: Optional[str] = None
@@ -515,7 +542,7 @@ class ReviewCadresIn(BaseModel):
 
 
 class PasswordReset(BaseModel):
-    new_password: str = Field(min_length=8, max_length=72)
+    new_password: NewPassword
 
 
 def _user_out(db: Session, user: User) -> dict:
@@ -860,7 +887,7 @@ def publish_template(body: TemplateIn, db: Session = Depends(get_db), current: C
 
 
 @router.get("/sms-outbox")
-def sms_outbox(status: Optional[str] = None, limit: int = 200, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(SYSTEM_ADMIN, OVERSIGHT))):
+def sms_outbox(status: Optional[str] = None, limit: int = Query(200, ge=1), db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(SYSTEM_ADMIN, OVERSIGHT))):
     query = db.query(SMSOutbox)
     if status:
         query = query.filter(SMSOutbox.status == status)
@@ -870,7 +897,7 @@ def sms_outbox(status: Optional[str] = None, limit: int = 200, db: Session = Dep
 
 
 @router.get("/audit-events")
-def audit_events(entity_type: Optional[str] = None, limit: int = 200, db: Session = Depends(get_db), _: CurrentUser = Depends(require_roles(SYSTEM_ADMIN, OVERSIGHT))):
+def audit_events(entity_type: Optional[str] = None, limit: int = Query(200, ge=1), db: Session = Depends(get_db), _: CurrentUser = Depends(require_roles(SYSTEM_ADMIN, OVERSIGHT))):
     query = db.query(AuditEvent, User.full_name).outerjoin(User, User.id == AuditEvent.actor_id)
     if entity_type:
         query = query.filter(AuditEvent.entity_type == entity_type)

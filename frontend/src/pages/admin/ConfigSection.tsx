@@ -192,6 +192,13 @@ export const TABLES: TableSpec[] = [
       { key: 'name', label: 'Name', type: 'text', required: true, maxLength: 255 },
       { key: 'form_type', label: 'Form type', type: 'text', maxLength: 50, hint: 'SALARY = monthly timesheet (pays the staff monthly salary) and SERVICES = paid services: both are created automatically when the RPM approves. Others: CHW_PNP, HCP_PNP, COORDINATION, COMMUNITY_SERVICE' },
       {
+        key: 'cadre_id',
+        label: 'Cadre',
+        type: 'select',
+        ref: { path: '/admin/cadres' },
+        hint: 'Leave blank for every cadre. Each cadre is paid from one active SALARY category; one set for a cadre replaces the all-cadres one for that cadre.',
+      },
+      {
         key: 'route_id',
         label: 'Payment route',
         type: 'select',

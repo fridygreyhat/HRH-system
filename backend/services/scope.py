@@ -109,7 +109,9 @@ def claim_visibility(current: CurrentUser):
     conditions = [PaymentClaim.staff_id == current.staff_id]
     if FHI360_FINANCE in current.roles:
         conditions.append(PaymentClaim.route_code.in_(("A", "B")))
-        conditions.append(and_(PaymentClaim.route_code.is_(None), PaymentClaim.created_by == current.id))
+        # Not routable yet (no route, or Route C without a CSO): no CSO can act, so FHI360 Finance resolves these.
+        conditions.append(PaymentClaim.route_code.is_(None))
+        conditions.append(and_(PaymentClaim.route_code == "C", PaymentClaim.executor_org_id.is_(None)))
     if CSO_FINANCE in current.roles:
         orgs = current.scope_values("organization_id")
         if orgs:

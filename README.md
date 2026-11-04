@@ -21,7 +21,7 @@ the backend, so browsers never talk to a second origin.
 |----------|-------------------------------------------------|
 | Web app  | http://localhost:3000 |
 | API      | http://localhost:3000/api (also directly on :8001 for scripts) |
-| API docs | http://localhost:3000/api/docs |
+| API docs | http://localhost:8001/docs, only with `ENABLE_API_DOCS=true` in `.env` (off by default) |
 | Worker   | `worker` service: SMS outbox + hourly reminders |
 | Backend tests | `docker compose run --rm --no-deps backend pytest -q backend/tests` |
 | Frontend checks | `cd frontend && docker build --target build -t hrh-fe . && docker run --rm -e CI=true hrh-fe sh -c "npx tsc --noEmit -p . && npx react-scripts build"` |
@@ -49,8 +49,9 @@ budgets. Set the system up in this order:
    is reused within its ward); add geofences to them here.
 3. **Central / regional administrator → Staff registry:** import the approved roster (CSV) or add staff, then give
    providers logins.
-4. **FHI360 Finance:** pay periods, funding sources and claim categories (route, payor, budget owner), proposed
-   rate rules (approved by an RPM or oversight user), and budget lines (or a tracker import).
+4. **FHI360 Finance:** pay periods, funding sources and claim categories (route, payor, budget owner, and cadre where
+   cadres are paid differently: each cadre is paid from one active SALARY category), proposed rate rules (approved by
+   an RPM or oversight user), and budget lines (or a tracker import).
 5. **SMS:** configure a real SMS gateway (see the production checklist). Without one, providers cannot receive
    the confirmation code they need to confirm a verified work log.
 
@@ -136,7 +137,8 @@ frontend/          React + TypeScript (CRA), built and served by nginx (nginx.co
 ## Production checklist
 
 - Copy `.env.example` to `.env` and fill it in; `docker compose` reads it automatically and it is never committed.
-- Set `SECRET_KEY` (32+ random bytes), `ADMIN_PASSWORD`, `CORS_ORIGINS`, and keep `EXPOSE_DEV_OTP=false`.
+- Set `SECRET_KEY` (32+ random bytes) and `ADMIN_PASSWORD`, and keep `EXPOSE_DEV_OTP=false`. Set `CORS_ORIGINS` only if
+  browsers call the API from another origin.
 - Configure an SMS gateway (`SMS_GATEWAY_TYPE=twilio` plus credentials, or add a local provider in
   `services/sms_gateway.py`).
 - Serve behind TLS. Back up Postgres and the `uploads` volume, which holds payment proofs.

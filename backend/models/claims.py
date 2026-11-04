@@ -46,6 +46,8 @@ class ClaimCategory(Base):
     name = Column(String(255), unique=True, nullable=False)
     # SALARY (monthly timesheet) and SERVICES claims are created on RPM approval; others (CHW_PNP, HCP_PNP, ...) by finance.
     form_type = Column(String(50))
+    # NULL = every cadre. A SALARY category for one cadre beats an all-cadres one, so a work log pays one salary.
+    cadre_id = Column(Integer, ForeignKey("cadres.id"))
     route_id = Column(Integer, ForeignKey("payment_routes.id"))  # NULL = not configured → exception
     funding_source_id = Column(Integer, ForeignKey("funding_sources.id"))
     payor_org_id = Column(Integer, ForeignKey("organizations.id"))  # Route A/B final payor; NULL for C (assigned CSO)

@@ -1,11 +1,12 @@
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import Annotated, Optional
 
 import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
+from pydantic import AfterValidator, Field
 from sqlalchemy.orm import Session
 
 from ..db.session import get_db
@@ -15,6 +16,15 @@ from .roles import ALL_ROLES, PROVIDER, SUPER_ADMIN
 
 ALGORITHM = "HS256"
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+
+def _fits_bcrypt(password: str) -> str:
+    if len(password.encode()) > 72:
+        raise ValueError("Password is too long: the limit is 72 bytes, and letters such as é count as two")
+    return password
+
+
+NewPassword = Annotated[str, Field(min_length=8, max_length=72), AfterValidator(_fits_bcrypt)]
 
 
 def hash_password(password: str) -> str:

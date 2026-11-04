@@ -322,6 +322,7 @@ export interface ClaimCategory {
   id: number;
   name: string;
   form_type: string | null;
+  cadre_id: number | null;
   route_id: number | null;
   funding_source_id: number | null;
   payor_org_id: number | null;

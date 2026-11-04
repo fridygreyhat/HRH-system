@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from ...core import audit as system_audit
 from ...core.roles import CENTRAL_ADMIN, CSO_FINANCE, FHI360_FINANCE, PROVIDER, REGIONAL_ADMIN, SYSTEM_ADMIN
-from ...core.security import CurrentUser, get_current_user, hash_password, require_roles
+from ...core.security import CurrentUser, NewPassword, get_current_user, hash_password, require_roles
 from ...core.serialize import mask_phone, to_dict
 from ...core.timeutil import local_today
 from ...core.uploads import read_csv_upload
@@ -73,7 +73,7 @@ class ExitIn(BaseModel):
 
 class LoginIn(BaseModel):
     username: str = Field(min_length=3, max_length=100)
-    temporary_password: str = Field(min_length=8, max_length=72)
+    temporary_password: NewPassword
 
 
 class DecisionIn(BaseModel):

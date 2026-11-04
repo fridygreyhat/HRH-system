@@ -1,8 +1,10 @@
 import logging
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from .api.endpoints import admin, auth, batches, budgets, claims, dashboard, staff, worklogs
@@ -24,6 +26,26 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )
+
+
+
+# Input the database refuses is the caller's mistake, not a server error. The request's session rolls back on close.
+@app.exception_handler(DataError)
+def value_out_of_range(_: Request, __: DataError):
+    return JSONResponse({"detail": "A value is too long or out of range"}, status_code=422)
+
+
+@app.exception_handler(IntegrityError)
+def conflicting_data(_: Request, __: IntegrityError):
+    return JSONResponse({"detail": "This conflicts with existing data or refers to something that does not exist"}, status_code=409)
+
+
+@app.exception_handler(ValueError)
+def nul_character(_: Request, exc: ValueError):
+    if "NUL (0x00)" in str(exc):  # raised by the database driver for any text containing a NUL
+        return JSONResponse({"detail": "Text cannot contain NUL characters"}, status_code=422)
+    raise exc
+
 
 app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 app.include_router(worklogs.router, prefix="/worklogs", tags=["Work logs"])
@@ -53,4 +75,4 @@ def health_check(db: Session = Depends(get_db)):
         return {"status": "healthy", "database": "connected"}
     except Exception:
         logging.getLogger(__name__).exception("Health check: database unavailable")
-        return {"status": "unhealthy", "database": "unavailable"}
+        return JSONResponse({"status": "unhealthy", "database": "unavailable"}, status_code=503)

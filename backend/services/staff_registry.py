@@ -9,6 +9,7 @@ from typing import Optional
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import func
+from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from ..core import audit as system_audit
@@ -183,7 +184,9 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                 if section and not db.get(Section, section):
                     raise ValueError(f"Unknown section '{section}'")
                 start = date.fromisoformat(row["start_date"].strip())
-                phone = row["phone"].strip()
+                phone = re.sub(r"[\s-]", "", row["phone"])  # rosters often write 0712 345 678
+                if not PHONE_PATTERN.match(phone):
+                    raise ValueError("Phone must be 9–15 digits, optionally starting with +")
                 assignment = {
                     "region_id": region.id,
                     "district_id": district_id,
@@ -220,6 +223,8 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                     db.flush()
                     db.add(StaffAssignment(staff_id=staff.id, start_date=start, created_by=current.id, **assignment))
                     result.created_count += 1
+        except DataError:
+            errors.append({"line": line_no, "error": "A value is too long"})
         except (ValueError, KeyError, AttributeError, HTTPException) as e:
             detail = e.detail if isinstance(e, HTTPException) else ("A required cell is empty" if isinstance(e, AttributeError) else str(e))
             errors.append({"line": line_no, "error": detail})

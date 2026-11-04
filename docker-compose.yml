@@ -27,7 +27,8 @@ services:
       DATABASE_URL: postgresql+psycopg2://hrh_user:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/hrh_db
       SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env (at least 32 random characters)}
       APP_TIMEZONE: Africa/Dar_es_Salaam
-      CORS_ORIGINS: http://localhost:3000,http://localhost:3001
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
       # Trust forwarded client addresses only from the private Docker network (nginx), never from outside.
       FORWARDED_ALLOW_IPS: "172.16.0.0/12,192.168.0.0/16,10.0.0.0/8"
       SMS_GATEWAY_TYPE: ${SMS_GATEWAY_TYPE:-mock}

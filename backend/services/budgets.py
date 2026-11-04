@@ -38,7 +38,7 @@ def find_line(db: Session, category_id: int, period_id: int, organization_id: in
             BudgetLine.organization_id == organization_id,
             or_(BudgetLine.region_id.is_(None), BudgetLine.region_id == region_id),
         )
-        .order_by(BudgetLine.region_id.is_(None))
+        .order_by(BudgetLine.region_id.is_(None), BudgetLine.id)
         .first()
     )
 

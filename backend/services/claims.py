@@ -98,6 +98,13 @@ def resolve(
     declared_units: Optional[dict],
 ) -> Resolution:
     r = Resolution(origin_channel=category.origin_channel, funding_source_id=category.funding_source_id)
+    if category.cadre_id and category.cadre_id != staff.cadre_id:
+        r.exceptions.append(f"Category '{category.name}' is for a different cadre")
+    elif category.form_type == SALARY_FORM_TYPE and category.is_active and category.requires_work_log:
+        applicable = salary_categories(db, staff.cadre_id)
+        if [c.id for c in applicable] != [category.id]:
+            names = ", ".join(f"'{c.name}'" for c in applicable)
+            r.exceptions.append(f"Exactly one active SALARY category must apply to this cadre; these apply: {names}")
     route = db.get(PaymentRoute, category.route_id) if category.route_id else None
     if not route:
         r.exceptions.append(f"Category '{category.name}' has no payment route configured")
@@ -134,6 +141,25 @@ def resolve(
     r.components, calc_exceptions = calculate(db, category, staff, period, assignment, work_log, declared_units)
     r.exceptions.extend(calc_exceptions)
     return r
+
+
+def salary_categories(db: Session, cadre_id: int) -> list[ClaimCategory]:
+    """Active SALARY categories paying this cadre: its own if it has any, otherwise the all-cadres one.
+
+    More than one means the configuration predates the one-per-cadre check; the claim then shows an exception.
+    """
+    rows = (
+        db.query(ClaimCategory)
+        .filter(
+            ClaimCategory.form_type == SALARY_FORM_TYPE,
+            ClaimCategory.is_active.is_(True),
+            ClaimCategory.requires_work_log.is_(True),
+            or_(ClaimCategory.cadre_id.is_(None), ClaimCategory.cadre_id == cadre_id),
+        )
+        .order_by(ClaimCategory.id)
+        .all()
+    )
+    return [c for c in rows if c.cadre_id == cadre_id] or rows
 
 
 def calculate(db, category, staff, period, assignment, work_log, declared_units) -> tuple[list[dict], list[str]]:
@@ -221,7 +247,10 @@ def estimate_for_work_log(db: Session, log: WorkLog) -> dict:
     assignment = db.get(StaffAssignment, log.assignment_id) if log.assignment_id else None
     lines, totals = [], {}
     categories = db.query(ClaimCategory).filter(ClaimCategory.is_active.is_(True), ClaimCategory.requires_work_log.is_(True)).order_by(ClaimCategory.name)
+    salary = salary_categories(db, staff.cadre_id)[:1]
     for category in categories:
+        if category.cadre_id not in (None, staff.cadre_id) or (category.form_type == SALARY_FORM_TYPE and category not in salary):
+            continue
         components, _ = calculate(db, category, staff, period, assignment, log, None)
         for c in components:
             lines.append({"category": category.name, "component": c["component_name"], "units": c["units"], "rate": c["rate"], "amount": c["amount"], "currency": c["currency"]})
@@ -237,7 +266,11 @@ def _units(db, rule: RateRule, work_log, declared, form_keys, exceptions) -> Opt
         if not declared or key not in declared:
             exceptions.append(f"Declared units for '{key}' are required for '{rule.component_name}'")
             return None
-        return Decimal(str(declared[key]))
+        units = Decimal(str(declared[key]))
+        if units < 0:  # claims prepared before the API refused negative units
+            exceptions.append(f"Declared units for '{key}' cannot be negative")
+            return None
+        return units
     if rule.unit_type == "PER_DAY":
         return Decimal(db.query(func.count(WorkLogEntry.id)).filter(WorkLogEntry.work_log_id == work_log.id).scalar())
     if rule.unit_type == "PER_HOUR":
@@ -269,10 +302,12 @@ def create_claims_on_approval(db: Session, current: CurrentUser, log: WorkLog) -
         .filter(WorkLogEntry.work_log_id == log.id, WorkLogMeasure.field_key.in_(service_keys))
         .scalar()
     )
-    wanted = [SALARY_FORM_TYPE] + ([SERVICES_FORM_TYPE] if services_recorded else [])
-    categories = db.query(ClaimCategory).filter(
-        ClaimCategory.is_active.is_(True), ClaimCategory.form_type.in_(wanted), ClaimCategory.requires_work_log.is_(True)
-    )
+    categories = salary_categories(db, staff.cadre_id)[:1]
+    if services_recorded:
+        categories += db.query(ClaimCategory).filter(
+            ClaimCategory.is_active.is_(True), ClaimCategory.form_type == SERVICES_FORM_TYPE, ClaimCategory.requires_work_log.is_(True),
+            or_(ClaimCategory.cadre_id.is_(None), ClaimCategory.cadre_id == staff.cadre_id),
+        ).all()
     period = db.get(PayPeriod, log.period_id)
     assignment = db.get(StaffAssignment, log.assignment_id) if log.assignment_id else None
     created = []
@@ -393,8 +428,11 @@ def user_in_executor_org(current: CurrentUser, claim: PaymentClaim) -> bool:
 def finance_role_ok(current: CurrentUser, claim: PaymentClaim) -> Optional[str]:
     """The route's finance role; CSO users must belong to the claim's CSO."""
     role = ROUTE_FINANCE_ROLE.get(claim.route_code or "")
-    if role is None:
-        return None if claim.created_by == current.id and current.has_any(FHI360_FINANCE, CSO_FINANCE) else "Route not configured"
+    if role is None or (role == CSO_FINANCE and claim.executor_org_id is None):
+        # No route or no CSO yet, so no CSO can act: FHI360 Finance (or whoever prepared it) resolves or cancels it.
+        if FHI360_FINANCE in current.roles or (claim.created_by == current.id and CSO_FINANCE in current.roles):
+            return None
+        return "Route not configured"
     if role not in current.roles:
         return f"Requires the {role} role"
     if role == CSO_FINANCE and not user_in_executor_org(current, claim):

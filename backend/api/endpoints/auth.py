@@ -9,6 +9,7 @@ from ...core import audit as system_audit
 from ...core.security import (
     DUMMY_HASH,
     CurrentUser,
+    NewPassword,
     create_access_token,
     get_current_user,
     hash_password,
@@ -82,7 +83,7 @@ def me(current: CurrentUser = Depends(get_current_user), db: Session = Depends(g
 
 class PasswordChange(BaseModel):
     current_password: str
-    new_password: str = Field(min_length=8, max_length=72)
+    new_password: NewPassword
 
 
 @router.post("/change-password")

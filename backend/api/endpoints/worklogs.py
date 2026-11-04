@@ -328,7 +328,7 @@ def upsert_entry(log_id: int, entry_date: date, body: EntryIn, db: Session = Dep
                 raise HTTPException(status_code=422, detail=f"{fields[key].label_en} must be Yes or No")
             values[key] = Decimal(int(raw))
         else:
-            if isinstance(raw, bool) or float(raw) != int(raw) or raw < 0 or raw > 10000:
+            if isinstance(raw, bool) or not 0 <= raw <= 10000 or raw != int(raw):  # the range check also refuses NaN and Infinity
                 raise HTTPException(status_code=422, detail=f"{fields[key].label_en} must be a whole number between 0 and 10000")
             values[key] = Decimal(int(raw))
 

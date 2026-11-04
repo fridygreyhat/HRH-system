@@ -384,6 +384,8 @@ function LinkStaff({ user, onChanged }: { user: AdminUser; onChanged: (u: AdminU
   );
 }
 
+type Part = 'details' | 'roles' | 'scopes' | 'area' | 'password' | 'status';
+
 function ManageUser({ user, roles, onChanged }: { user: AdminUser; roles: RoleInfo[] | null; onChanged: (u: AdminUser) => void }) {
   const { me } = useAuth();
   const { lists, maps, error: lookupError } = useScopeMaps();
@@ -394,14 +396,29 @@ function ManageUser({ user, roles, onChanged }: { user: AdminUser; roles: RoleIn
   const [reviewCadres, setReviewCadres] = useState<number[]>(user.review_cadre_ids);
   const [areaReason, setAreaReason] = useState('');
   const [password, setPassword] = useState('');
-  const [done, setDone] = useState<{ part: 'roles' | 'scopes' | 'area' | 'password' | 'status'; msg: string } | null>(null);
-  const doneMsg = (part: 'roles' | 'scopes' | 'area' | 'password' | 'status') => (done?.part === part ? done.msg : null);
+  const [details, setDetails] = useState({ full_name: user.full_name, phone: user.phone || '', email: user.email || '', preferred_language: user.preferred_language });
+  const [done, setDone] = useState<{ part: Part; msg: string } | null>(null);
+  const doneMsg = (part: Part) => (done?.part === part ? done.msg : null);
+  const detailsAction = useAction();
   const rolesAction = useAction();
   const scopesAction = useAction();
   const areaAction = useAction();
   const pwAction = useAction();
   const deactivateAction = useAction();
   const isMe = me?.id === user.id;
+
+  const saveDetails = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!details.full_name.trim()) return detailsAction.setError('Enter the full name.');
+    if (!PHONE_RE.test(details.phone.trim())) return detailsAction.setError('Phone must be 9–15 digits, optionally starting with +.');
+    const body = { ...details, full_name: details.full_name.trim(), phone: details.phone.trim(), email: details.email.trim() || null };
+    const u = await detailsAction.run(() => api.put<AdminUser>(`/admin/users/${user.id}`, body));
+    if (u) {
+      onChanged(u);
+      setDone({ part: 'details', msg: 'Details saved.' });
+    }
+    return undefined;
+  };
 
   const saveRoles = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -505,6 +522,32 @@ function ManageUser({ user, roles, onChanged }: { user: AdminUser; roles: RoleIn
           ['Staff record', user.staff_id ? `#${user.staff_id}` : null],
         ]}
       />
+
+      <form className="stack card" onSubmit={saveDetails}>
+        <h3>Details</h3>
+        <Field label="Full name">
+          <input value={details.full_name} onChange={(e) => setDetails({ ...details, full_name: e.target.value })} maxLength={255} required />
+        </Field>
+        <Field label="Phone" hint={user.staff_id ? "This account's phone. SMS codes go to the phone on the staff record, which changes through a change request." : undefined}>
+          <input value={details.phone} onChange={(e) => setDetails({ ...details, phone: e.target.value })} maxLength={16} required />
+        </Field>
+        <Field label="Email">
+          <input type="email" value={details.email} onChange={(e) => setDetails({ ...details, email: e.target.value })} maxLength={255} />
+        </Field>
+        <Field label="Language">
+          <select value={details.preferred_language} onChange={(e) => setDetails({ ...details, preferred_language: e.target.value as AdminUser['preferred_language'] })}>
+            <option value="sw">Kiswahili</option>
+            <option value="en">English</option>
+          </select>
+        </Field>
+        <Alert>{detailsAction.error}</Alert>
+        <Alert kind="success">{doneMsg('details')}</Alert>
+        <div>
+          <button className="btn btn-primary" disabled={detailsAction.busy}>
+            {detailsAction.busy ? 'Saving…' : 'Save details'}
+          </button>
+        </div>
+      </form>
 
       {!user.staff_id && user.is_active && <LinkStaff user={user} onChanged={onChanged} />}
 
