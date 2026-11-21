@@ -2,7 +2,7 @@ import { ApprovalStepper } from './ApprovalStepper';
 import { AdminAudit } from '../AdminAudit';
 import React, { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
-import { submitLog, useReloadOnSync } from '../../offline';
+import { useOutbox, useReloadOnSync } from '../../offline';
 import { useAuth } from '../../AuthContext';
 import { dateOnly, datesBetween, dayOfMonth, money, num, periodDateError, todayLocal, WORKLOG_ACTION_LABELS, weekday, workHours } from '../../format';
 import { useAction, useApi } from '../../hooks';
@@ -260,8 +260,10 @@ export function DayCalendar({
 function SubmitPanel({ log, onSubmitted }: { log: WorkLogDetail; onSubmitted: (l: WorkLogDetail) => void }) {
   const { me, t, lang } = useAuth();
   const [attest, setAttest] = useState(false);
-  const [queued, setQueued] = useState(false);
   const { busy, error, run } = useAction();
+  // Submitting needs internet, and every day saved on this phone must reach the server first.
+  const { waiting, online } = useOutbox();
+  const daysOnPhone = waiting.filter((item) => item.kind === 'entry' && item.logId === log.id).length;
   const gpsRequired = !!me?.client_settings.gps_required_on_submit;
   const gpsOnSubmit = gpsRequired || !!me?.client_settings.gps_capture_events.includes('SUBMIT');
   const submit = async (e: React.FormEvent) => {
@@ -269,13 +271,11 @@ function SubmitPanel({ log, onSubmitted }: { log: WorkLogDetail; onSubmitted: (l
     const result = await run(async () => {
       const fix = gpsOnSubmit ? await captureLocation() : null;
       if (gpsRequired && !fix) throw new Error(t('gpsRequired'));
-      // Without internet the submission is kept on this phone and sent after the days still waiting.
-      return submitLog(log, { attest: true, ...(fix || {}) });
+      return api.post<WorkLogDetail>(`/worklogs/${log.id}/actions/submit`, { attest: true, ...(fix || {}) });
     });
-    if (result?.queued) setQueued(true);
-    if (result?.log) {
+    if (result) {
       setAttest(false);
-      onSubmitted(result.log);
+      onSubmitted(result);
     }
   };
   return (
@@ -292,11 +292,14 @@ function SubmitPanel({ log, onSubmitted }: { log: WorkLogDetail; onSubmitted: (l
       </label>
       {gpsOnSubmit && <span className="field-hint">{lang === 'sw' ? 'Mahali ulipo panarekodiwa unapowasilisha.' : 'Your location is recorded when you submit.'}</span>}
       <Alert>{error}</Alert>
-      {queued && <Alert kind="info">{lang === 'sw'
-        ? 'Hakuna mtandao: uwasilishaji umehifadhiwa kwenye simu hii na utatumwa wenyewe mtandao ukirudi.'
-        : 'No internet: your submission is saved on this phone and will be sent by itself when you are back online.'}</Alert>}
+      {!online && <Alert kind="info">{lang === 'sw'
+        ? 'Kuwasilisha kunahitaji mtandao. Unaweza kuendelea kujaza siku; wasilisha mtandao ukirudi.'
+        : 'Submitting needs internet. You can keep recording days; submit when you are back online.'}</Alert>}
+      {online && daysOnPhone > 0 && <Alert kind="info">{lang === 'sw'
+        ? `Siku ${daysOnPhone} zilizohifadhiwa kwenye simu bado zinatumwa. Wasilisha zikishafika.`
+        : `${daysOnPhone} ${daysOnPhone === 1 ? 'day' : 'days'} saved on this phone ${daysOnPhone === 1 ? 'is' : 'are'} still being sent. Submit once ${daysOnPhone === 1 ? 'it has' : 'they have'} arrived.`}</Alert>}
       <div className="row">
-        <button className="btn btn-primary btn-lg submit-button" disabled={!attest || busy || log.entries.length === 0}>
+        <button className="btn btn-primary btn-lg submit-button" disabled={!attest || busy || log.entries.length === 0 || !online || daysOnPhone > 0}>
           {busy ? t('submitting') : t('submit')}
         </button>
       </div>

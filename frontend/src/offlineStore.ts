@@ -1,6 +1,6 @@
 /**
  * What a provider's phone keeps so the app works without internet: their own sign-in details, their own timesheets
- * as last seen, and the days (and submissions) saved while offline that are still waiting to be sent.
+ * as last seen, and the days saved while offline that are still waiting to be sent.
  * Nothing is kept for other people's records. Everything here is deleted at sign-out, and when someone else signs in.
  */
 import { WorkLogDetail, WorkLogEntry } from './types';
@@ -111,7 +111,7 @@ function saveOutbox(items: OutboxItem[]): void {
 export function enqueue(item: Omit<OutboxItem, 'id' | 'queuedAt' | 'owner'>): OutboxItem {
   const owner = offlineOwner();
   if (owner === undefined) throw new Error('Sign in again before saving offline.');
-  // A later save of the same day (or a second submission) replaces the earlier one.
+  // A later save of the same day replaces the earlier one.
   const rest = outbox().filter((other) => !(other.logId === item.logId && other.kind === item.kind && other.date === item.date));
   const queued: OutboxItem = { ...item, owner, id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, queuedAt: new Date().toISOString() };
   saveOutbox([...rest, queued]);
@@ -126,7 +126,7 @@ export function failItem(id: string, error: string): void {
   saveOutbox(outbox().map((item) => (item.id === id ? { ...item, error } : item)));
 }
 
-/** Days and submissions waiting to be sent (not refused). */
+/** Days waiting to be sent (not refused). */
 export const pendingItems = (): OutboxItem[] => outbox().filter((item) => !item.error);
 
 function hoursOf(body: Record<string, unknown>): number {

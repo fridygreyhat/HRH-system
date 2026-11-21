@@ -7,7 +7,7 @@ import { removeItem } from '../offlineStore';
 const RETRY_MS = 30_000;
 
 /**
- * Sends what was saved without internet as soon as the connection is back (and keeps trying every 30 seconds), and
+ * Sends the days saved without internet as soon as the connection is back (and keeps trying every 30 seconds), and
  * tells the provider what is still on the phone and anything the server refused, with the reason.
  */
 export function OfflineSync() {
@@ -29,11 +29,8 @@ export function OfflineSync() {
   }, [provider, online]);
 
   if (!provider) return null;
-  const days = waiting.filter((item) => item.kind === 'entry').length;
-  const submissions = waiting.length - days;
-  const what = sw
-    ? [days ? `siku ${days}` : '', submissions ? `uwasilishaji ${submissions}` : ''].filter(Boolean).join(' na ')
-    : [days ? `${days} ${days === 1 ? 'day' : 'days'}` : '', submissions ? `${submissions} ${submissions === 1 ? 'submission' : 'submissions'}` : ''].filter(Boolean).join(' and ');
+  const days = waiting.length;
+  const what = sw ? `Siku ${days}` : `${days} ${days === 1 ? 'day' : 'days'}`;
 
   return (
     <>
@@ -54,7 +51,7 @@ export function OfflineSync() {
         <div key={item.id} className="alert alert-error offline-banner" role="alert">
           <strong>{item.kind === 'entry'
             ? (sw ? `Siku ${dateOnly(item.date!)} haikukubaliwa: ` : `${dateOnly(item.date!)} was not accepted: `)
-            : (sw ? 'Uwasilishaji haukukubaliwa: ' : 'Submission not accepted: ')}</strong>
+            : (sw ? 'Haikukubaliwa: ' : 'Not accepted: ')}</strong>
           {item.error}{' '}
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => removeItem(item.id)}>
             {sw ? 'Sawa, nitarekebisha' : 'OK, I will correct it'}
