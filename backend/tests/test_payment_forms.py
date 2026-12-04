@@ -206,6 +206,55 @@ def test_cso_pdf_has_each_timesheet_with_activity_totals_then_the_payment_form(a
     assert b"PRIVATE-COMMENT" not in text and b"PRIVATE-EVIDENCE" not in text
 
 
+@pytest.fixture
+def hours_only_without_rm(api):
+    """Payroll as it runs now: hours only, and no RM approval step."""
+    before = api.get("/auth/me", "admin")["client_settings"]
+    api.put("/admin/settings/payroll_time_only", "admin", {"value": True, "reason": "Test hours-only Payroll"})
+    api.put("/admin/settings/rm_approval_required", "admin", {"value": False, "reason": "Test without RM"})
+    try:
+        yield
+    finally:
+        api.put("/admin/settings/payroll_time_only", "admin", {"value": before["payroll_time_only"], "reason": "Restore test policy"})
+        api.put("/admin/settings/rm_approval_required", "admin", {"value": before["rm_approval_required"], "reason": "Restore test policy"})
+
+
+@pytest.fixture
+def approval_trail(db, setup):
+    """The test timesheet is approved directly; give it the approval history a real one has."""
+    from backend.models import User, WorkLogAudit
+    names = {u.username: u.id for u in db.query(User).filter(User.username.in_(["clerk1", "admin"]))}
+    for action, role in (("submit", "PROVIDER"), ("verify", "SUPERVISOR"), ("endorse", "TECHNICAL_OFFICER"), ("authorize", "RPM")):
+        db.add(WorkLogAudit(work_log_id=setup["log_id"], actor_id=names["clerk1" if action == "submit" else "admin"],
+                            actor_role=role, action=action, old_status="BEFORE", new_status="AFTER"))
+    db.commit()
+    return setup
+
+
+def test_payroll_pdf_page_shows_the_hours_and_each_approval_stage_without_rm(api, approval_trail, readable_pdf, hours_only_without_rm):
+    setup = approval_trail
+    set_amount(api, setup, "750000.00")
+    query = f"cso_id={setup['organization_id']}&month={setup['month']}"
+    pdf = api.client.get(f"/cso-finance/salary-timesheets/export?{query}&format=pdf", headers=bearer(api, "csofin1"))
+    assert pdf.status_code == 200
+    text = pdf.content
+    assert b"PAYROLL TIMESHEET" in text and b"Hours worked" in text
+    assert b"All activities this month" not in text and b"Clients served" not in text  # hours only
+    assert b"Approval stages" in text
+    for stage in (b"Submitted by provider", b"Technical review", b"Regional Finance"):
+        assert stage in text
+    assert b"CTC verification" in text or b"CSO Technical approval" in text
+    assert b"RM approval" not in text and b"Idhini ya RM" not in text
+
+
+def test_payroll_pdf_lists_rm_approval_while_that_step_is_in_use(api, approval_trail, readable_pdf):
+    setup = approval_trail
+    set_amount(api, setup, "750000.00")
+    query = f"cso_id={setup['organization_id']}&month={setup['month']}"
+    text = api.client.get(f"/cso-finance/salary-timesheets/export?{query}&format=pdf", headers=bearer(api, "csofin1")).content
+    assert b"Approval stages" in text and b"RM approval" in text
+
+
 def test_central_finance_gets_services_timesheets_then_the_payment_form(api, db, empty_period, v22, readable_pdf):
     claim = route(api, db, empty_period, v22)
     month = empty_period["start_date"][:7]

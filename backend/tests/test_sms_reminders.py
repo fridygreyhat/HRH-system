@@ -2,6 +2,7 @@
 from datetime import date, datetime, timedelta
 
 import pytest
+from sqlalchemy import func
 
 from backend.core.timeutil import TZ
 from backend.models import PayPeriod, SMSOutbox, Staff, SystemSetting, User, WorkLog, utcnow
@@ -89,8 +90,10 @@ def test_providers_who_have_not_submitted_are_reminded_on_the_23rd_and_25th(api,
     try:
         assert reminders.run_submit_reminders(db, now=datetime(2096, 3, 24, 9, tzinfo=TZ)) == 0  # not a reminder day
         assert reminders.run_submit_reminders(db, now=datetime(2096, 3, 23, 7, tzinfo=TZ)) == 0  # before 8:00
+        # Only this run's messages: on a real 23rd or 25th, other tests send that month's reminders too.
+        before = db.query(func.max(SMSOutbox.id)).scalar() or 0
         assert reminders.run_submit_reminders(db, now=datetime(2096, 3, 23, 9, tzinfo=TZ)) >= 1
-        due = db.query(SMSOutbox).filter(SMSOutbox.event_name == "TIMESHEET_DUE", SMSOutbox.created_at >= utcnow() - timedelta(minutes=5))
+        due = db.query(SMSOutbox).filter(SMSOutbox.event_name == "TIMESHEET_DUE", SMSOutbox.id > before)
         hcp_user, chw_user = db.get(User, hcp.user_id), db.get(User, chw.user_id)
         assert due.filter(SMSOutbox.user_id == hcp_user.id).count() == 1  # has not submitted
         assert due.filter(SMSOutbox.user_id == chw_user.id).count() == 0  # already submitted

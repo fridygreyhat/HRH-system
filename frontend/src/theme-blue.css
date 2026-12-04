@@ -252,3 +252,17 @@ html .page-header .page-icon, html .page-icon { background: var(--primary-soft);
 
 /* A figure is never cut short ("TZS 15…"): it wraps between words when its tile is narrow. */
 html .kpi-value { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ---- Phone sign-in: one navy band behind the heading (replaces the old green band) ---- */
+@media (max-width: 960px) {
+  html main.login { background: linear-gradient(170deg, #1e3a6b 0%, #0e1a30 42%, var(--bg) 42.1%); }
+  html main.login .login-hero { background: none; }
+}
+
+/* ---- Work-log chooser in dark mode: dark tints instead of pale ones, so the text stays readable ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .worklog-start-card { --start-accent: #2fb5a5; --start-soft: #0f2f2d; }
+  :root:not([data-theme='light']) .worklog-start-payroll { --start-accent: #e0a76b; --start-soft: #33261a; }
+}
+:root[data-theme='dark'] .worklog-start-card { --start-accent: #2fb5a5; --start-soft: #0f2f2d; }
+:root[data-theme='dark'] .worklog-start-payroll { --start-accent: #e0a76b; --start-soft: #33261a; }
