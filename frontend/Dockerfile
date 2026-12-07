@@ -1,25 +1,66 @@
-# Dependencies + source (shared by the dev server and the production build).
+# ==========================================
+# Stage 1: Dependencies + source
+# ==========================================
+
 FROM node:22-alpine AS deps
+
 WORKDIR /app
-COPY package.json .
-RUN npm install
+
+# Copy package files
+COPY package*.json ./
+
+# Configure npm to handle slow networks
+RUN npm config set fetch-retries 5 \
+    && npm config set fetch-retry-factor 2 \
+    && npm config set fetch-retry-mintimeout 20000 \
+    && npm config set fetch-retry-maxtimeout 120000 \
+    && npm config set fetch-timeout 300000
+
+# Install dependencies
+RUN if [ -f package-lock.json ]; then \
+        npm ci --no-audit --no-fund; \
+    else \
+        npm install --no-audit --no-fund; \
+    fi
+
+# Copy application source
 COPY . .
 
-# Development: React dev server with hot reload (docker compose --profile dev up frontend-dev).
+
+# ==========================================
+# Stage 2: Development
+# ==========================================
+
 FROM deps AS dev
+
 EXPOSE 3001
+
 CMD ["npm", "start"]
 
-# Production build (also used for type checks: docker build --target build).
+
+# ==========================================
+# Stage 3: Production React build
+# ==========================================
+
 FROM deps AS build
-# The API is served from the same origin under /api (see nginx.conf).
+
 ARG REACT_APP_API_URL=/api
+
 ENV REACT_APP_API_URL=$REACT_APP_API_URL
+
 RUN npm run build
 
-# One web server for the whole system: the app at /, the API proxied at /api.
+
+# ==========================================
+# Stage 4: Production NGINX server
+# ==========================================
+
 FROM nginx:1.27-alpine
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+
 COPY security-headers.conf /etc/nginx/security-headers.conf
+
 COPY --from=build /app/build /usr/share/nginx/html
+
 EXPOSE 80
