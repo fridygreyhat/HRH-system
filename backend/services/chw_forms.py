@@ -35,11 +35,66 @@ CHW_TB_CONTACT_FIELDS = [
 ]
 
 
+# Community TB activities (Shughuli za TB za jamii): a Services day for CHWs placed in a community area, not at a
+# facility. The Swahili wording is FHI360's own list; the English follows it.
+COMMUNITY_TB_KEY = "chw_community_tb"
+CHW_COMMUNITY_TB_FIELDS = [
+    ("chw_ctb_education_sessions",
+     "TB education meetings or sessions held (public meetings, community groups or door-to-door campaigns to raise awareness and reduce TB stigma)",
+     "Idadi ya mikutano au vipindi vya elimu kuhusu kifua kikuu, mikutano ya hadhara, vikundi vya kijamii, au kampeni za nyumba kwa nyumba zilizofanywa kuongeza uelewa na kupunguza unyanyapaa dhidi ya kifua kikuu"),
+    ("chw_ctb_people_educated",
+     "People reached with TB education on symptoms, prevention, testing and access to treatment",
+     "Idadi ya wateja waliofikiwa na elimu ya kifua kikuu kuhusu dalili, kinga, upimaji na upatikanaji wa tiba kwa njia ya uhamasishaji kwenye jamii"),
+    ("chw_ctb_screened_referred", "People given initial TB screening and referred",
+     "Idadi ya watu waliofanyiwa uchunguzi wa awali (screening) na kupewa rufaa"),
+    ("chw_ctb_presumptive_referred", "Presumptive TB clients referred to a health facility",
+     "Idadi ya washukiwa wa kifua kikuu waliopewa rufaa kwenda kituo cha afya"),
+    ("chw_ctb_sputum_samples", "Sputum sample containers collected and sent to a health facility",
+     "Idadi ya vikasha vya sampuli ya makohozi vilivyokusanywa na vimefanyiwa mchakato wa kupelekwa kituo cha afya"),
+    ("chw_ctb_presumptive_tested", "Presumptive TB clients who reached the facility and were tested for TB",
+     "Idadi ya wahisiwa waliofika kituoni na kupimwa kifua kikuu"),
+    ("chw_ctb_tested_after_referral", "People tested for TB after referral",
+     "Idadi ya watu waliopimwa TB baada ya kupewa rufaa"),
+    ("chw_ctb_confirmed", "People confirmed to have TB", "Idadi ya watu waliothibitishwa kuwa na TB"),
+    ("chw_ctb_dots_followed", "TB patients followed up and supervised on home treatment (DOTS)",
+     "Idadi ya wagonjwa wanaofuatiliwa na kusimamiwa matibabu nyumbani (DOTS)"),
+    ("chw_ctb_interrupted_returned", "Clients who interrupted treatment, traced and returned to the facility",
+     "Idadi ya wateja waliokatiza matibabu na waliotafutwa na kurudishwa kituoni"),
+    ("chw_ctb_contacts_tpt",
+     "Close contacts screened and given TB preventive therapy (TPT): children under 5 and others living with a TB patient",
+     "Idadi ya watu wa karibu (contacts tracing) waliochunguzwa na kupewa kinga (TPT): watoto wa chini ya miaka 5 na watu wengine wanaoishi nyumba moja na mgonjwa wa kifua kikuu waliofanyiwa uchunguzi na kuanzishiwa tiba kinga"),
+    ("chw_ctb_high_risk_screened", "People in high-risk groups reached with screening (enclosed settings)",
+     "Idadi ya watu walio kwenye makundi hatarishi waliofikiwa kwa uchunguzi (enclosed settings)"),
+]
+CHW_COMMUNITY_TB_GROUPS = [
+    {"key": "ctb_sensitization", "label_en": "Community sensitization", "label_sw": "Kutoa elimu na uhamasishaji wa jamii",
+     "color": "teal", "fields": ["chw_ctb_education_sessions", "chw_ctb_people_educated"]},
+    {"key": "ctb_detection", "label_en": "Case detection and referral", "label_sw": "Utambuzi wa washukiwa na rufaa",
+     "color": "amber", "fields": ["chw_ctb_screened_referred", "chw_ctb_presumptive_referred", "chw_ctb_sputum_samples",
+                                  "chw_ctb_presumptive_tested", "chw_ctb_tested_after_referral", "chw_ctb_confirmed"]},
+    {"key": "ctb_treatment", "label_en": "Treatment adherence and prevention", "label_sw": "Ufuatiliaji wa matibabu na kinga",
+     "color": "blue", "fields": ["chw_ctb_dots_followed", "chw_ctb_interrupted_returned", "chw_ctb_contacts_tpt",
+                                 "chw_ctb_high_risk_screened"]},
+]
+# Flagged for reviewers (not refused) when a later step counts more people than the step before it.
+CHW_COMMUNITY_TB_CASCADES = [
+    ("chw_ctb_presumptive_referred", "chw_ctb_screened_referred", "More people referred than screened"),
+    ("chw_ctb_presumptive_tested", "chw_ctb_presumptive_referred", "More presumptive clients tested at the facility than referred"),
+    ("chw_ctb_tested_after_referral", "chw_ctb_presumptive_referred", "More people tested after referral than referred"),
+    ("chw_ctb_confirmed", "chw_ctb_tested_after_referral", "More people confirmed with TB than tested"),
+]
+
+
+def community_tb(activity) -> bool:
+    """The Community TB activity itself or a region's priced copy of it."""
+    return COMMUNITY_TB_KEY in (activity.get("key"), activity.get("source_key"))
+
+
 def chw_builtins(fields, cadre_id):
     fields = deepcopy(fields)
     # These are first-class catalog definitions, including on existing installs
     # whose seeded cadre_form_fields predate this service. No startup DB writes.
-    for sort_order, (key, en, sw) in enumerate(CHW_TB_CONTACT_FIELDS, start=210):
+    for sort_order, (key, en, sw) in [*enumerate(CHW_TB_CONTACT_FIELDS, start=210), *enumerate(CHW_COMMUNITY_TB_FIELDS, start=230)]:
         fields.setdefault(key, {
             "key": key, "label_en": en, "label_sw": sw, "field_type": "INTEGER",
             "sort_order": sort_order, "is_active": True,
@@ -55,6 +110,10 @@ def chw_builtins(fields, cadre_id):
          "cascade_pairs": [("chw_special_clinic_served", "chw_special_clinic_expected", "Clients served exceed expected attendees")]},
         {"key": "chw_tb_contact_tracing", "label_en": "TB Contact tracing", "label_sw": "Ufuatiliaji wa watu wa karibu wa mgonjwa wa TB",
          "item_type": "SERVICES", "fields": [item[0] for item in CHW_TB_CONTACT_FIELDS],
+         "unit_type": "PER_DAY", "billable_field": None},
+        {"key": COMMUNITY_TB_KEY, "label_en": "Community TB activities", "label_sw": "Shughuli za TB za jamii",
+         "item_type": "SERVICES", "fields": [item[0] for item in CHW_COMMUNITY_TB_FIELDS],
+         "groups": deepcopy(CHW_COMMUNITY_TB_GROUPS), "cascade_pairs": deepcopy(CHW_COMMUNITY_TB_CASCADES),
          "unit_type": "PER_DAY", "billable_field": None},
     ]
     for item in definitions:

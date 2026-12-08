@@ -5,9 +5,10 @@ from types import SimpleNamespace
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 
+from ..core.settings import get_setting
 from ..models import ActivityRate, Cadre, CadreFormField, StaffAssignment, WorkLogEntry, PayPeriod
 from .activities import ACTIVITIES, CASCADES, activity_for
-from .chw_forms import CHW_GROUPS, chw_builtins
+from .chw_forms import CHW_COMMUNITY_TB_CASCADES, CHW_COMMUNITY_TB_GROUPS, CHW_GROUPS, COMMUNITY_TB_KEY, chw_builtins, community_tb
 from .data_clerk_forms import DATA_CLERK_KEYS, DATA_CLERK_RETIRED_FIELDS, clerk_metadata, data_clerk_builtins
 
 HCP_DAILY_CASCADES = {"opd_screening", "ctc_art_refills", "laboratory"}
@@ -20,6 +21,16 @@ def payroll_attendance(cadre_id):
         "fields": [], "required_fields": [], "field_definitions": [], "rate_value": None,
         "currency": "TZS", "unit_type": "PER_HOUR", "billable_field": None, "cadre_id": cadre_id,
     }
+
+
+def payroll_time(cadre_id):
+    """A Payroll day while Payroll records time only: the hours worked that day, no activity and no indicators."""
+    return {**payroll_attendance(cadre_id), "label_en": "Hours worked", "label_sw": "Masaa ya kazi", "hours_input": True}
+
+
+def time_only(db, log) -> bool:
+    """New Payroll timesheets record only the hours worked each day (setting payroll_time_only); older ones keep their form."""
+    return log.work_type == "PAYROLL" and log.workflow_version >= 2 and bool(get_setting(db, "payroll_time_only"))
 
 
 def attendance_only(activity):
@@ -71,6 +82,9 @@ def definition_out(row: ActivityRate) -> dict:
         result["cascade_pairs"] = CASCADES.get(row.source_key, [])
         if row.source_key == "chw_daily_timesheet":
             result["groups"] = deepcopy(CHW_GROUPS)
+        elif row.source_key == COMMUNITY_TB_KEY:
+            result["groups"] = deepcopy(CHW_COMMUNITY_TB_GROUPS)
+            result["cascade_pairs"] = deepcopy(CHW_COMMUNITY_TB_CASCADES)
         elif row.source_key == "chw_weekend_clinic":
             result["cascade_pairs"] = [("chw_special_clinic_served", "chw_special_clinic_expected", "Clients served exceed expected attendees")]
         elif row.source_key in DATA_CLERK_KEYS:
@@ -132,6 +146,14 @@ def _builtins(db, cadre_id: int) -> list[dict]:
 
 
 def catalog_for_log(db, log) -> list[dict]:
+    if time_only(db, log):
+        # One choice, the time worked. Days recorded earlier with an activity keep it, as recorded, for the record.
+        result, keys = [payroll_time(log.cadre_id)], {"daily_attendance"}
+        for entry in db.query(WorkLogEntry).filter(WorkLogEntry.work_log_id == log.id):
+            if entry.activity_snapshot and entry.activity_key not in keys:
+                result.append(deepcopy(entry.activity_snapshot))
+                keys.add(entry.activity_key)
+        return result
     reporting = log.work_type == "PAYROLL" and db.get(Cadre, log.cadre_id).code in {"CHW", "HCP", "DATA_CLERK"}
     if log.workflow_version < 2:
         if reporting:
@@ -148,6 +170,8 @@ def catalog_for_log(db, log) -> list[dict]:
     priced = []
     for row in rows:
         successor = db.query(ActivityRate).filter(ActivityRate.supersedes_id == row.id).first()
+        if not row.is_active and not successor:
+            continue  # stopped by a Technical Officer: no longer offered (days already recorded keep it, below)
         if row.effective_start_date <= period.end_date and (not successor or successor.effective_start_date > period.start_date):
             item = definition_out(row)
             item["effective_end_date"] = str(successor.effective_start_date) if successor else None
@@ -158,6 +182,8 @@ def catalog_for_log(db, log) -> list[dict]:
         sources = {item["source_key"] for item in priced if item.get("source_key") and item.get("is_active")}
         result = [item for item in result if item["key"] not in sources]
     result.extend(priced)
+    if not community_placement(assignment):
+        result = [item for item in result if not community_tb(item)]  # days already recorded keep it (below)
     keys = {item["key"] for item in result}
     for entry in db.query(WorkLogEntry).filter(WorkLogEntry.work_log_id == log.id):
         if entry.activity_snapshot and entry.activity_key not in keys:
@@ -177,7 +203,16 @@ def catalog_for_log(db, log) -> list[dict]:
     return result
 
 
+def community_placement(assignment) -> bool:
+    """Placed in a community area rather than at a facility: offered the Community TB activities."""
+    return assignment is not None and assignment.facility_id is None
+
+
 def resolve_activity(db, log, key: str, day, existing=None) -> dict:
+    if time_only(db, log):
+        if key != "daily_attendance":
+            raise HTTPException(422, "A Payroll day records the hours worked only. Enter the hours you worked.")
+        return payroll_time(log.cadre_id)
     chw_payroll = log.work_type == "PAYROLL" and db.get(Cadre, log.cadre_id).code == "CHW"
     code = db.get(Cadre, log.cadre_id).code
     if log.work_type == "PAYROLL" and code in {"HCP", "DATA_CLERK"}:
@@ -219,6 +254,8 @@ def _resolve_activity(db, log, key: str, day, existing=None) -> dict:
         return deepcopy(existing.activity_snapshot)
     assignment = db.get(StaffAssignment, log.assignment_id)
     custom = db.query(ActivityRate).filter(ActivityRate.key == key).first()
+    if (key == COMMUNITY_TB_KEY or (custom and custom.source_key == COMMUNITY_TB_KEY)) and not community_placement(assignment):
+        raise HTTPException(422, "Community TB activities are for CHWs placed in a community area.")
     if custom:
         successor = db.query(ActivityRate).filter(ActivityRate.supersedes_id == custom.id).first()
         expired = successor and day >= successor.effective_start_date

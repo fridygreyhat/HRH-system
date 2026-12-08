@@ -206,6 +206,55 @@ def test_cso_pdf_has_each_timesheet_with_activity_totals_then_the_payment_form(a
     assert b"PRIVATE-COMMENT" not in text and b"PRIVATE-EVIDENCE" not in text
 
 
+@pytest.fixture
+def hours_only_without_rm(api):
+    """Payroll as it runs now: hours only, and no RM approval step."""
+    before = api.get("/auth/me", "admin")["client_settings"]
+    api.put("/admin/settings/payroll_time_only", "admin", {"value": True, "reason": "Test hours-only Payroll"})
+    api.put("/admin/settings/rm_approval_required", "admin", {"value": False, "reason": "Test without RM"})
+    try:
+        yield
+    finally:
+        api.put("/admin/settings/payroll_time_only", "admin", {"value": before["payroll_time_only"], "reason": "Restore test policy"})
+        api.put("/admin/settings/rm_approval_required", "admin", {"value": before["rm_approval_required"], "reason": "Restore test policy"})
+
+
+@pytest.fixture
+def approval_trail(db, setup):
+    """The test timesheet is approved directly; give it the approval history a real one has."""
+    from backend.models import User, WorkLogAudit
+    names = {u.username: u.id for u in db.query(User).filter(User.username.in_(["clerk1", "admin"]))}
+    for action, role in (("submit", "PROVIDER"), ("verify", "SUPERVISOR"), ("endorse", "TECHNICAL_OFFICER"), ("authorize", "RPM")):
+        db.add(WorkLogAudit(work_log_id=setup["log_id"], actor_id=names["clerk1" if action == "submit" else "admin"],
+                            actor_role=role, action=action, old_status="BEFORE", new_status="AFTER"))
+    db.commit()
+    return setup
+
+
+def test_payroll_pdf_page_shows_the_hours_and_each_approval_stage_without_rm(api, approval_trail, readable_pdf, hours_only_without_rm):
+    setup = approval_trail
+    set_amount(api, setup, "750000.00")
+    query = f"cso_id={setup['organization_id']}&month={setup['month']}"
+    pdf = api.client.get(f"/cso-finance/salary-timesheets/export?{query}&format=pdf", headers=bearer(api, "csofin1"))
+    assert pdf.status_code == 200
+    text = pdf.content
+    assert b"PAYROLL TIMESHEET" in text and b"Hours worked" in text
+    assert b"All activities this month" not in text and b"Clients served" not in text  # hours only
+    assert b"Approval stages" in text
+    for stage in (b"Submitted by provider", b"Technical review", b"Regional Finance"):
+        assert stage in text
+    assert b"CTC verification" in text or b"CSO Technical approval" in text
+    assert b"RM approval" not in text and b"Idhini ya RM" not in text
+
+
+def test_payroll_pdf_lists_rm_approval_while_that_step_is_in_use(api, approval_trail, readable_pdf):
+    setup = approval_trail
+    set_amount(api, setup, "750000.00")
+    query = f"cso_id={setup['organization_id']}&month={setup['month']}"
+    text = api.client.get(f"/cso-finance/salary-timesheets/export?{query}&format=pdf", headers=bearer(api, "csofin1")).content
+    assert b"Approval stages" in text and b"RM approval" in text
+
+
 def test_central_finance_gets_services_timesheets_then_the_payment_form(api, db, empty_period, v22, readable_pdf):
     claim = route(api, db, empty_period, v22)
     month = empty_period["start_date"][:7]
@@ -257,3 +306,74 @@ def test_payroll_form_counts_every_day_filled_in_on_the_timesheet():
                                "Total amount", "Bank name", "Account number"]
     row = form["rows"][0]
     assert (row["name"], row["cadre"], row["region"], row["facility"], row["days"]) == ("Asha Juma", "Community Health Worker", "Iringa", "Kidamali", 22)
+
+
+def test_a_long_services_summary_lists_one_service_per_line_most_days_first():
+    """Seven services: every one is listed, one per line with its days, so the lines add up to "No. of days"."""
+    services = ["Index testing outreach", "SNS-RNR testing outreach", "TB contact tracing", "Special and weekend clinics",
+                "Community TB active case finding", "Outreach services", "Weekend clinic data entry"]
+    breakdown = [{"service": s, "paid": d, "amount": "0"} for s, d in zip(services, [1, 3, 2, 2, 4, 1, 1])]
+    breakdown += [{"service": "Outreach services", "paid": 1, "amount": "0"}, {"service": "Unpaid shortfall", "paid": 0}]
+    lines = payment_forms.summary_lines(breakdown)
+    assert lines[0] == ["Community TB active case finding", 4] and lines[1] == ["SNS-RNR testing outreach", 3]
+    assert len(lines) == 7 and sum(days for _, days in lines) == 15  # the same service twice is counted once, unpaid left out
+    text = payment_forms.services_summary(breakdown)
+    assert text.splitlines()[0] == "Community TB active case finding (4 days)" and text.count("\n") == 6
+    assert "Weekend clinic data entry (1 day)" in text.splitlines()
+
+    rows = [{"sn": 1, "name": "Janeth Mandepu", "cadre": "Health Care Provider", "region": "Njombe", "facility": "Kifanya Dispensary",
+             "days": 15, "summary": text, "summary_lines": lines, "subtotal": "150000", "total": "150000", "currency": "TZS",
+             "mobile": "+255710000003"}]
+    form = {"kind": "SERVICES", "month": "2026-10", "activity": "Services payments - October 2026", "venue": "Njombe",
+            "columns": payment_forms.SERVICES_COLUMNS, "rows": rows, "totals": {"TZS": "150000"}}
+    assert payment_forms.pdf_file(form).startswith(b"%PDF")
+    sheet = load_workbook(io.BytesIO(payment_forms.xlsx_file(form))).active
+    cell = sheet.cell(8, payment_forms.SERVICES_COLUMNS.index("Services summary") + 1)
+    assert cell.value == text and cell.alignment.wrap_text
+    assert sheet.row_dimensions[8].height >= 13 * 7  # tall enough to show every line
+
+
+def _many(facilities=3, each=4):
+    """A Services form for many people in several facilities, as Central Finance downloads it for a whole region."""
+    rows, sn = [], 0
+    for f in range(facilities):
+        for i in range(each):
+            sn += 1
+            days = 1 + (i % 3)
+            rows.append({"sn": sn, "name": f"Person {sn:03d}", "cadre": "Community Health Worker", "region": "Njombe",
+                         "facility": f"Facility {f + 1}", "days": days, "summary": f"Outreach services ({days} days)",
+                         "summary_lines": [["Outreach services", days]], "subtotal": str(days * 20000), "total": str(days * 20000),
+                         "currency": "TZS", "mobile": f"+2557100{sn:05d}"})
+    total = sum(int(r["total"]) for r in rows)
+    return {"kind": "SERVICES", "month": "2026-10", "activity": "Services payments - October 2026", "venue": "Njombe",
+            "columns": payment_forms.SERVICES_COLUMNS, "rows": rows, "totals": {"TZS": str(total)}}
+
+
+def test_a_form_for_many_people_has_a_facility_summary_subtotals_and_page_n_of_m(readable_pdf):
+    import re
+    form = _many(facilities=3, each=150)  # 450 people: several pages
+    pdf = payment_forms.pdf_file(form)
+    count = len(re.findall(rb"/Type /Page\b(?!s)", pdf))
+    assert count > 3
+    assert all(f"Page {n} of {count}".encode() in pdf for n in range(1, count + 1))
+    assert pdf.index(b"Summary by health facility") < pdf.index(b"TOTAL \\(3 facilities\\)") < pdf.index(b"Person 001")
+    for f in (1, 2, 3):
+        assert f"Subtotal: Facility {f}, Njombe \\(150 people\\)".encode() in pdf
+    assert b"TOTAL \\(450 people\\)" in pdf and b"18,000,000" in pdf  # 450 people, 900 days at 20,000
+    assert b"/MediaBox [ 0 0 841.8898 595.2756 ]" in pdf  # landscape A4: one person per line
+
+    book = load_workbook(io.BytesIO(payment_forms.xlsx_file(form)))
+    assert book.sheetnames == ["Payment form", "By facility"]
+    main = book["Payment form"]
+    assert main.max_row == 7 + 450 + 1 and main.freeze_panes == "A8"  # one row per person, no subtotal rows to break filters
+    assert main.cell(main.max_row, 6).value == "=SUM(F8:F457)" and main.cell(main.max_row, 8).value == "=SUM(H8:H457)"
+    by = [row for row in book["By facility"].iter_rows(min_row=4, values_only=True)]
+    assert by[:3] == [("Njombe", f"Facility {f}", 150, 300, 6000000.0) for f in (1, 2, 3)]
+    assert by[3][1] == "TOTAL (3 facilities)" and by[3][4] == "=SUM(E4:E6)"
+
+
+def test_a_form_for_one_facility_has_no_subtotals(readable_pdf):
+    form = _many(facilities=1, each=5)
+    pdf = payment_forms.pdf_file(form)
+    assert b"Subtotal" not in pdf and b"Summary by health facility" not in pdf and b"TOTAL \\(5 people\\)" in pdf
+    assert load_workbook(io.BytesIO(payment_forms.xlsx_file(form))).sheetnames == ["Payment form"]

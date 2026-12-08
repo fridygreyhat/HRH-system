@@ -12,6 +12,7 @@ import { useTheme } from './theme';
 import { WorkLogSummary } from './types';
 import { useStackedTables } from './stackTables';
 import { lazyPage, PageBoundary } from './lazyPage';
+import { OfflineSync } from './components/OfflineSync';
 
 // Screens download when first opened: signing in needs only the shell, the sign-in and the home page.
 const Admin = lazyPage(() => import('./pages/Admin').then((m) => m.Admin));
@@ -278,7 +279,7 @@ function App() {
           <div>
             <div className="brand-name">
               HRH Pay
-              <img src={`${process.env.PUBLIC_URL}/brand/tanzania-nembo.png`} alt="Nembo ya Taifa" title="Nembo ya Taifa" className="brand-nembo" />
+              <img src={`${process.env.PUBLIC_URL}/brand/fhi360-logo.png`} alt="FHI 360" title="FHI 360" className="brand-fhi" />
             </div>
             <div className="brand-sub">{lang === 'sw' ? 'Kazi · Madai · Malipo' : 'Work logs · Claims · Payroll'}</div>
           </div>
@@ -353,6 +354,7 @@ function App() {
           </div>
         </header>
         <main className="content" ref={mainRef} tabIndex={-1}>
+          <OfflineSync />
           {current ? (
             <React.Fragment key={`${current.key}-${route.id || ''}`}>
               {banded && (

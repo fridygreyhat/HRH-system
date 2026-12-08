@@ -13,7 +13,9 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from ..core.period_dates import pay_month_range
-from ..models import Cadre, Region, Staff
+from ..core.settings import get_setting
+from ..core.roles import CSO_TECHNICAL
+from ..models import Cadre, Region, Staff, User, WorkLog, WorkLogAudit, WorkLogEntry
 from . import monthly_report_approval as reports
 from . import public_holidays
 from .monthly_report_exports import _cell, hours_text
@@ -134,6 +136,14 @@ def signed(db, current, organization, month, region_id=None, setting=None):
     people = {s.id: s for s in db.query(Staff).filter(Staff.id.in_({p["staff_id"] for p in rows}))}
     with_payment(rows, people, amounts_for(db, month), components_for(db, month))
     providers = [p for p in rows if p["included"] and setting in (None, p["work_setting"])]
+    rm_step = bool(get_setting(db, "rm_approval_required"))
+    stages = approval_stages(db, month, {p["staff_id"] for p in providers}, rm_step)
+    for provider in providers:
+        provider["approvals"] = stages.get(provider["staff_id"], [])
+        if not any(step["action"] == "finance_timesheet_approve" for step in provider["approvals"]):
+            # The Regional Finance sign-off of the Payroll report covers every timesheet in it.
+            provider["approvals"].append({"action": "finance_timesheet_approve", "sw": "Fedha ya Mkoa", "en": "Regional Finance",
+                                          "name": provider["approved_by_name"], "at": provider["approved_at"]})
 
     def flagged(check):
         return sorted({p["provider_name"] for p in providers if check in p["checks"]})
@@ -141,6 +151,8 @@ def signed(db, current, organization, month, region_id=None, setting=None):
     return {
         "month": month, "organization_name": organization.name, "regions": regions, "providers": providers,
         "work_setting": setting, "settings": setting_totals(providers),
+        # Payroll records hours only: the timesheet pages show each day's hours, not start and end times.
+        "hours_only": bool(get_setting(db, "payroll_time_only")),
         "holidays": public_holidays.between(db, *pay_month_range(month)),
         "missing_bank": flagged(BANK_MISSING), "missing_salary": flagged(SALARY_MISSING), "not_signed": flagged(NOT_SIGNED),
         "totals": {"providers": len({p["staff_id"] for p in providers}), "days": sum(p["days"] for p in providers),
@@ -148,6 +160,45 @@ def signed(db, current, organization, month, region_id=None, setting=None):
                    "hours": str(sum((Decimal(p["hours"]) for p in providers), Decimal(0))),
                    "salary": str(sum((Decimal(p["monthly_salary"]) for p in providers if p["monthly_salary"]), Decimal(0)))},
     }
+
+
+# Each approval stage of a Payroll timesheet, in order. RM approval shows only while that step is in use.
+APPROVAL_STEPS = (
+    ("submit", "Imewasilishwa na mtoa huduma", "Submitted by provider"),
+    ("verify", "Uhakiki wa CTC", "CTC verification"),
+    ("endorse", "Mapitio ya kitaalamu", "Technical review"),
+    ("authorize", "Idhini ya RM", "RM approval"),
+    ("finance_timesheet_approve", "Fedha ya Mkoa", "Regional Finance"),
+)
+
+
+def approval_stages(db, month, staff_ids, rm_step=False):
+    """Who approved each person's Payroll timesheet for the month, and when: the latest of each step."""
+    if not staff_ids:
+        return {}
+    start, end = pay_month_range(month)
+    # The same timesheets the signed report counts: approved Payroll with days in the pay month.
+    logs = dict(db.query(WorkLog.id, WorkLog.staff_id).join(WorkLogEntry, WorkLogEntry.work_log_id == WorkLog.id).filter(
+        WorkLog.work_type == "PAYROLL", WorkLog.staff_id.in_(staff_ids), WorkLog.status == "APPROVED",
+        WorkLogEntry.entry_date >= start, WorkLogEntry.entry_date <= end).distinct())
+    steps = [step for step in APPROVAL_STEPS if rm_step or step[0] != "authorize"]
+    latest = {}
+    for audit, name in (db.query(WorkLogAudit, User.full_name).outerjoin(User, User.id == WorkLogAudit.actor_id)
+                        .filter(WorkLogAudit.work_log_id.in_(logs), WorkLogAudit.action.in_([step[0] for step in steps]))
+                        .order_by(WorkLogAudit.timestamp)):
+        latest[(audit.work_log_id, audit.action)] = (audit, name)
+    result = {}
+    for log_id, staff_id in logs.items():
+        rows = []
+        for action, sw, en in steps:
+            if (log_id, action) not in latest:
+                continue
+            audit, name = latest[(log_id, action)]
+            if action == "verify" and audit.actor_role == CSO_TECHNICAL:
+                sw, en = "Idhini ya kitaalamu ya CSO", "CSO Technical approval"  # community-only: no CTC In-Charge
+            rows.append({"action": action, "sw": sw, "en": en, "name": name, "at": audit.timestamp.date().isoformat()})
+        result[staff_id] = rows
+    return result
 
 
 def month_dates(month):
@@ -228,7 +279,8 @@ KINDS = {
 }
 
 
-def timesheet_page(provider, month, holidays, details, footer, heading=None, kind=None, services=None):
+def timesheet_page(provider, month, holidays, details, footer, heading=None, kind=None, services=None, times=True,
+                   activities=True, approvals=None):
     """One staff member's page: details, the month's attendance by day, and each activity's month total.
 
     Activities are month totals only: no per-day clinical counts leave the reviewers (a day's count at one facility
@@ -272,8 +324,8 @@ def timesheet_page(provider, month, holidays, details, footer, heading=None, kin
     sheet = Table([
         [bilingual("Tarehe", "Date")] + [Paragraph(f"{d.day}<br/>{WEEKDAYS_SW[d.weekday()]}", head) for d in dates]
         + [Paragraph("JUMLA<br/>TOTAL", head)],
-        line("Muda wa kuanza", "Start time", by_day(lambda day: day["start"])),
-        line("Muda wa kumaliza", "End time", by_day(lambda day: day["end"])),
+        *([line("Muda wa kuanza", "Start time", by_day(lambda day: day["start"])),
+           line("Muda wa kumaliza", "End time", by_day(lambda day: day["end"]))] if times else []),
         line("Masaa", "Hours worked", by_day(lambda day: hours_text(day["hours"])), hours_text(provider["hours"])),
         line("Siku za kazi", "Days worked", [Paragraph('<font name="ZapfDingbats">\u2713</font>', tiny)
                                              if d.isoformat() in days else "" for d in dates], str(provider["days"])),
@@ -292,7 +344,7 @@ def timesheet_page(provider, month, holidays, details, footer, heading=None, kin
                       colWidths=[300, 80, 80, 110], hAlign="LEFT", repeatRows=1)
         table.setStyle(GRID)
         story += [p("Huduma zilizotolewa / Services delivered", styles["Heading4"]), table, Spacer(1, 8)]
-    indicators = provider.get("indicators") or []
+    indicators = (provider.get("indicators") or []) if activities else []
     if indicators:
         activities = Table([[bilingual("Shughuli", "Activity"), bilingual("Jumla ya mwezi", "Month total")]]
                            + [[p(item["label"]), p(_number(item["total"]))] for item in indicators],
@@ -303,6 +355,12 @@ def timesheet_page(provider, month, holidays, details, footer, heading=None, kin
         story.append(p("Sikukuu / Public holidays: " + "; ".join(f"{row['date']} {row['name_sw']} / {row['name_en']}" for row in holidays)))
     if not days:
         story.append(p(NO_DAILY_TIMES))
+    if approvals:
+        stages = Table([[bilingual("Hatua", "Approval stage"), bilingual("Jina", "Name"), bilingual("Tarehe", "Date")]]
+                       + [[p(f'{step["sw"]} / {step["en"]}'), p(step["name"]), p(step["at"])] for step in approvals],
+                       colWidths=[220, 220, 90], hAlign="LEFT")
+        stages.setStyle(GRID)
+        story += [p("Hatua za idhini / Approval stages", styles["Heading4"]), stages, Spacer(1, 8)]
     story += [p(text) for text in footer]
     return story
 
@@ -350,9 +408,13 @@ def pdf_file(result):
             (("Mshahara", "Monthly salary"), salary),
             (("Benki", "Bank"), " | ".join(str(provider[key] or "Missing") for key in ("bank_name", "bank_account_number", "bank_branch"))),
         ]
-        footer = [f"Days signed by provider: {provider['days_signed']}", "Idhini ya RM / RM approval: Completed",
-                  f"Regional Finance sign-off: {provider['approved_by_name']}, {provider['approved_at']}", NOT_PAYMENT]
-        story += [PageBreak(), *timesheet_page(provider, result["month"], result["holidays"], details, footer, kind="PAYROLL")]
+        footer = [f"Days signed by provider: {provider['days_signed']}. {NOT_PAYMENT}"]
+        approvals = provider.get("approvals") or [{"sw": "Fedha ya Mkoa", "en": "Regional Finance",
+                                                   "name": provider["approved_by_name"], "at": provider["approved_at"]}]
+        # Payroll records hours only: no start and end times, and no activity totals on the timesheet page.
+        story += [PageBreak(), *timesheet_page(provider, result["month"], result["holidays"], details, footer, kind="PAYROLL",
+                                                  times=not result.get("hours_only"), activities=not result.get("hours_only"),
+                                                  approvals=approvals)]
     form = payment_forms.payroll_form(result)
     if form["rows"]:
         story += [PageBreak(), *payment_forms.form_flowables(form, landscape(A4)[0] - 56)]

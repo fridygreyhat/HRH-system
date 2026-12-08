@@ -1,0 +1,268 @@
+/* ==========================================================================================
+   Calm blue theme
+   Blue leads (buttons, links, the active page, counts); dark slate holds the sidebar; pages are light grey.
+   Green, amber and sky are kept only where they carry a meaning (done, warnings, information, chart series).
+
+   Loaded after index.css. Page stylesheets load later, so component rules here start with `html` to win
+   without !important. Every colour is a token, redefined for both themes.
+   ========================================================================================== */
+:root {
+  --brand: #1f6feb;
+  --brand-deep: #1a56c4;
+  --brand-light: #60a5fa;
+  --brand-pale: #bfdbfe;
+  --gold-deep: #d97706;
+  --sky: #0ea5e9;
+
+  --bg: #f5f7fa;
+  --bg-accent: radial-gradient(900px 460px at -12% 6%, rgba(31, 111, 235, 0.06), transparent 60%);
+  --surface: #ffffff;
+  --surface-2: #eef2f7;
+  --surface-3: #e2e8f0;
+  --border: #dde3ec;
+  --border-strong: #c3cdda;
+  --text: #0f1b2d;
+  --muted: #5b6b80;
+  --primary: #1f6feb;
+  --primary-hover: #1a5fd0;
+  --primary-soft: #e3edfd;
+  --primary-text: #ffffff;
+  --accent: #b7791f;
+  --gold-soft: #fef3c7;
+  --gold-ink: #92400e;
+  --blue-soft: #e0f2fe;
+  --blue-ink: #075985;
+  --danger: #c0392b;
+  --success-bg: #dcfce7;
+  --success-fg: #166534;
+  --warn-bg: #fef3c7;
+  --warn-fg: #92400e;
+  --danger-bg: #fde2e1;
+  --danger-fg: #b42318;
+  --info-bg: #e0f2fe;
+  --info-fg: #075985;
+  --neutral-bg: #eef2f7;
+  --neutral-fg: #475569;
+  --route-bg: #fef3c7;
+  --route-fg: #92400e;
+  --shadow: 0 1px 2px rgba(15, 27, 45, 0.05), 0 8px 24px rgba(15, 27, 45, 0.05);
+  --lift: 0 2px 6px rgba(15, 27, 45, 0.08), 0 16px 36px rgba(15, 27, 45, 0.1);
+  --ring: 0 0 0 3px rgba(31, 111, 235, 0.28);
+  --side-bg: #1e293b;
+  --side-bg-2: #172033;
+  --side-text: #cbd5e1;
+  --side-text-strong: #f8fafc;
+  --side-active: rgba(96, 165, 250, 0.18);
+  --side-accent: #60a5fa;
+  --series-1: #1f6feb;
+  --series-2: #f59e0b;
+  --series-3: #0ea5e9;
+  --series-4: #475569;
+  --series-5: #e2725b;
+  --chart-grid: #e2e8f0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0b1220;
+    --bg-accent: radial-gradient(900px 420px at -10% 0%, rgba(91, 157, 255, 0.08), transparent 55%);
+    --surface: #111a2b;
+    --surface-2: #172236;
+    --surface-3: #1f2c44;
+    --border: #24324b;
+    --border-strong: #34476a;
+    --text: #e6edf7;
+    --muted: #9aa9be;
+    --primary: #5b9dff;
+    --primary-hover: #7cb1ff;
+    --primary-soft: #16294a;
+    --primary-text: #06101f;
+    --accent: #f5c542;
+    --gold-soft: #3a2e10;
+    --gold-ink: #fcd77a;
+    --blue-soft: #0c2b40;
+    --blue-ink: #7dd3fc;
+    --danger: #f08a7e;
+    --success-bg: #11331f;
+    --success-fg: #86efac;
+    --warn-bg: #3a2e10;
+    --warn-fg: #fcd77a;
+    --danger-bg: #3d1f1f;
+    --danger-fg: #f8b4b4;
+    --info-bg: #0c2b40;
+    --info-fg: #7dd3fc;
+    --neutral-bg: #1f2c44;
+    --neutral-fg: #c3cfdf;
+    --route-bg: #3a2e10;
+    --route-fg: #fcd77a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+    --lift: 0 12px 30px rgba(0, 0, 0, 0.5);
+    --ring: 0 0 0 3px rgba(91, 157, 255, 0.34);
+    --side-bg: #0a111e;
+    --side-bg-2: #0f1a2c;
+    --series-1: #5b9dff;
+    --series-2: #fbbf24;
+    --series-3: #38bdf8;
+    --series-4: #94a3b8;
+    --series-5: #f19980;
+    --chart-grid: #24324b;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0b1220;
+  --bg-accent: radial-gradient(900px 420px at -10% 0%, rgba(91, 157, 255, 0.08), transparent 55%);
+  --surface: #111a2b;
+  --surface-2: #172236;
+  --surface-3: #1f2c44;
+  --border: #24324b;
+  --border-strong: #34476a;
+  --text: #e6edf7;
+  --muted: #9aa9be;
+  --primary: #5b9dff;
+  --primary-hover: #7cb1ff;
+  --primary-soft: #16294a;
+  --primary-text: #06101f;
+  --accent: #f5c542;
+  --gold-soft: #3a2e10;
+  --gold-ink: #fcd77a;
+  --blue-soft: #0c2b40;
+  --blue-ink: #7dd3fc;
+  --danger: #f08a7e;
+  --success-bg: #11331f;
+  --success-fg: #86efac;
+  --warn-bg: #3a2e10;
+  --warn-fg: #fcd77a;
+  --danger-bg: #3d1f1f;
+  --danger-fg: #f8b4b4;
+  --info-bg: #0c2b40;
+  --info-fg: #7dd3fc;
+  --neutral-bg: #1f2c44;
+  --neutral-fg: #c3cfdf;
+  --route-bg: #3a2e10;
+  --route-fg: #fcd77a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --lift: 0 12px 30px rgba(0, 0, 0, 0.5);
+  --ring: 0 0 0 3px rgba(91, 157, 255, 0.34);
+  --side-bg: #0a111e;
+  --side-bg-2: #0f1a2c;
+  --series-1: #5b9dff;
+  --series-2: #fbbf24;
+  --series-3: #38bdf8;
+  --series-4: #94a3b8;
+  --series-5: #f19980;
+  --chart-grid: #24324b;
+}
+
+html body { background: var(--bg-accent), var(--bg); background-attachment: fixed; }
+
+/* ---- Brand mark: blue tile, a pale blue heartbeat ---- */
+html .brand-mark rect,
+html .sidebar svg.brand-mark rect,
+html .login-hero svg.brand-mark rect { fill: var(--brand); }
+html .brand-mark path { stroke: var(--brand-pale); }
+
+/* ---- Sidebar: dark slate, a blue marker on the open page ---- */
+html .shell { background: linear-gradient(90deg, var(--side-bg-2) 264px, transparent 264px); }
+html .sidebar {
+  background: radial-gradient(420px 260px at 0% 0%, rgba(96, 165, 250, 0.12), transparent 70%),
+    linear-gradient(185deg, #22314a 0%, var(--side-bg) 52%, #141d2e 100%);
+}
+html .shell .nav-item.active,
+html .nav-item.active {
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.24), rgba(96, 165, 250, 0.05));
+  box-shadow: inset 0 0 0 1px rgba(96, 165, 250, 0.16);
+  color: #fff;
+}
+html .nav-item.active::before { background: var(--brand-light); box-shadow: 0 0 10px rgba(96, 165, 250, 0.5); }
+html .nav-item.active .icon { color: var(--brand-light); }
+html .nav-item:hover { background: rgba(255, 255, 255, 0.07); }
+html .nav-count { background: var(--brand-light); color: #06101f; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); }
+html .nav-group-label { color: #94a3b8; opacity: 0.9; }
+html .nav-search input:focus { border-color: var(--brand-light); box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.22); }
+
+/* ---- Top bar and the signed-in person ---- */
+html .shell .user-chip .avatar,
+html .avatar { background: linear-gradient(135deg, var(--brand), #1849a9); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--brand-light); }
+html .topbar { border-bottom: 1px solid var(--border); }
+
+/* ---- Buttons and focus ---- */
+html .btn-primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 88%, #fff), var(--primary));
+  color: var(--primary-text);
+  box-shadow: 0 1px 2px rgba(20, 60, 140, 0.28), 0 6px 16px rgba(20, 60, 140, 0.16);
+}
+html .btn-primary:hover:not(:disabled) { background: var(--primary-hover); box-shadow: 0 2px 4px rgba(20, 60, 140, 0.28), 0 10px 22px rgba(20, 60, 140, 0.2); }
+html .btn-secondary:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+html :focus-visible { outline-color: var(--primary); }
+html .eyebrow { color: var(--primary); }
+html .pill-toggle [aria-pressed='true'], html .pill-toggle .is-active { background: var(--primary); color: var(--primary-text); }
+
+/* ---- Sign-in: slate to deep navy, a soft blue glow ---- */
+html main.login .login-hero,
+html .login-hero {
+  background:
+    radial-gradient(620px 460px at 0% 100%, rgba(59, 130, 246, 0.3), transparent 62%),
+    linear-gradient(150deg, #1e3a6b 0%, #172a4d 52%, #0e1a30 100%);
+}
+html main.login .hero-accent,
+html .hero-accent { color: transparent; background: linear-gradient(90deg, var(--brand-light), var(--brand-pale)); -webkit-background-clip: text; background-clip: text; }
+html main.login .hero-lead { color: #d6e2f5; }
+html main.login .hero-pipeline { background: rgba(255, 255, 255, 0.06); border-color: rgba(96, 165, 250, 0.2); }
+html main.login .hero-step,
+html main.login .hero-pipeline li:last-child .hero-step { background: #3b82f6; color: #fff; box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2); }
+html main.login .hero-step-sw { color: #b8c9e6; }
+html .login-card { position: relative; overflow: hidden; }
+
+/* ---- Home: the greeting in deep blue ---- */
+html .home-hero {
+  background:
+    radial-gradient(520px 300px at 94% -24%, rgba(96, 165, 250, 0.26), transparent 70%),
+    linear-gradient(135deg, #1f4fa8 0%, #183c80 52%, #11285a 100%);
+  box-shadow: 0 18px 44px rgba(17, 40, 90, 0.3);
+}
+html .home-date { color: #c7d7f5; }
+html .home-lead, html .home .home-lead { color: #e0e9fb; }
+html .home-month { border-color: rgba(96, 165, 250, 0.3); background: rgba(255, 255, 255, 0.08); }
+html .home-month-bar span { background: linear-gradient(90deg, var(--brand-light), var(--brand-pale)); }
+html .home-cta { background: #ffffff; color: #183c80; border-color: transparent; font-weight: 700; }
+html .home-cta:hover:not(:disabled) { background: var(--brand-pale); color: #11285a; }
+
+/* ---- Figures: each tile carries its tone on top, its icon tinted to match ---- */
+html .kpi { border-top-width: 3px; }
+html .kpi-icon { background: var(--primary-soft); color: var(--primary); }
+html .kpi-info, html .kpi.is-info { border-top-color: var(--sky); }
+html .kpi-info .kpi-icon, html .kpi.is-info .kpi-icon { background: var(--blue-soft); color: var(--blue-ink); }
+html .kpi-warn .kpi-icon { background: var(--gold-soft); color: var(--gold-ink); }
+html .kpi-warn { border-top-color: var(--gold-deep); }
+html .stat { border-left-color: var(--primary); }
+
+/* ---- Tables, badges and section headers ---- */
+html thead th { background: var(--surface-2); color: var(--muted); }
+html tbody tr[tabindex]:hover, html tbody tr[role='button']:hover { background: var(--primary-soft); }
+html .badge-warn { background: var(--gold-soft); color: var(--gold-ink); }
+html .badge-info { background: var(--info-bg); color: var(--info-fg); }
+html .page-header .page-icon, html .page-icon { background: var(--primary-soft); color: var(--primary); }
+
+@media (max-width: 960px) {
+  html .shell { background: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .nav-item:hover { transform: none; }
+}
+
+/* A figure is never cut short ("TZS 15…"): it wraps between words when its tile is narrow. */
+html .kpi-value { white-space: normal; overflow: visible; text-overflow: clip; }
+
+/* ---- Phone sign-in: one navy band behind the heading (replaces the old green band) ---- */
+@media (max-width: 960px) {
+  html main.login { background: linear-gradient(170deg, #1e3a6b 0%, #0e1a30 42%, var(--bg) 42.1%); }
+  html main.login .login-hero { background: none; }
+}
+
+/* ---- Work-log chooser in dark mode: dark tints instead of pale ones, so the text stays readable ---- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .worklog-start-card { --start-accent: #2fb5a5; --start-soft: #0f2f2d; }
+  :root:not([data-theme='light']) .worklog-start-payroll { --start-accent: #e0a76b; --start-soft: #33261a; }
+}
+:root[data-theme='dark'] .worklog-start-card { --start-accent: #2fb5a5; --start-soft: #0f2f2d; }
+:root[data-theme='dark'] .worklog-start-payroll { --start-accent: #e0a76b; --start-soft: #33261a; }

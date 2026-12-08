@@ -15,7 +15,7 @@
   --border-strong: #c9c7bb;
   --text: #1d302f;
   --muted: #667673;
-  --primary: #176b5d;
+  --primary: #1f6feb;
   --primary-hover: #12584d;
   --primary-soft: #e1eee8;
   --primary-text: #ffffff;
@@ -446,6 +446,10 @@ td.flagged, .flagged-field { outline: 2px solid var(--warn-fg); outline-offset: 
 .legend .lg-holiday::before { box-shadow: inset 0 -3px 0 var(--warn-fg); }
 .legend .lg-entry::before { background: var(--success-bg); border-color: var(--success-fg); }
 .legend .lg-flag::before { background: var(--warn-bg); border-color: var(--warn-fg); }
+/* Saved on the phone without internet, not sent yet: dashed until the server has it. */
+.day.has-entry.is-pending { background: var(--info-bg); color: var(--info-fg); border: 2px dashed var(--info-fg); }
+.legend .lg-pending::before { background: var(--info-bg); border: 2px dashed var(--info-fg); }
+.offline-banner { margin-bottom: 1rem; }
 
 .bi-label { display: flex; flex-direction: column; }
 .bi-label .bi-secondary { font-weight: 400; font-size: 0.78rem; color: var(--muted); text-transform: none; }
@@ -1202,19 +1206,17 @@ details > summary { cursor: pointer; font-weight: 600; }
   box-shadow: var(--shadow);
 }
 .partner-bar img { display: block; width: auto; object-fit: contain; }
-/* The national emblem (nembo) and FHI 360 lead; the US mark is the smallest of the three. */
-.partner-nembo { height: 56px; max-width: 26%; }
-.partner-usa { height: 22px; max-width: 40%; }
-.partner-fhi { height: 56px; max-width: 26%; }
+/* FHI 360 leads; the US mark is the smaller of the two. */
+.partner-usa { height: 26px; max-width: 55%; }
+.partner-fhi { height: 56px; max-width: 35%; }
 .partner-divider { flex: none; width: 1px; align-self: stretch; background: #d5dbe4; }
 @media (max-width: 400px) {
   .partner-bar { gap: 0.6rem; padding: 0.75rem 0.9rem; }
-  .partner-nembo { height: 46px; }
-  .partner-usa { height: 18px; }
+  .partner-usa { height: 20px; }
   .partner-fhi { height: 46px; }
 }
-/* The national emblem (nembo) beside the product name in the side menu. */
-.brand-nembo { display: inline-block; height: 1.6em; width: auto; margin-left: 0.4em; vertical-align: middle; }
+/* The FHI 360 logo beside the product name in the side menu, on its own white tile so it reads on the dark menu. */
+.brand-fhi { display: inline-block; height: 1.9em; width: auto; margin-left: 0.5em; vertical-align: middle; background: #ffffff; border-radius: 6px; padding: 2px 5px; }
 
 /* Cadre picker on the user form */
 .choice-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem; }
