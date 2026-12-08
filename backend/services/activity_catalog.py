@@ -8,7 +8,7 @@ from fastapi.encoders import jsonable_encoder
 from ..core.settings import get_setting
 from ..models import ActivityRate, Cadre, CadreFormField, StaffAssignment, WorkLogEntry, PayPeriod
 from .activities import ACTIVITIES, CASCADES, activity_for
-from .chw_forms import CHW_GROUPS, chw_builtins
+from .chw_forms import CHW_COMMUNITY_TB_CASCADES, CHW_COMMUNITY_TB_GROUPS, CHW_GROUPS, COMMUNITY_TB_KEY, chw_builtins, community_tb
 from .data_clerk_forms import DATA_CLERK_KEYS, DATA_CLERK_RETIRED_FIELDS, clerk_metadata, data_clerk_builtins
 
 HCP_DAILY_CASCADES = {"opd_screening", "ctc_art_refills", "laboratory"}
@@ -82,6 +82,9 @@ def definition_out(row: ActivityRate) -> dict:
         result["cascade_pairs"] = CASCADES.get(row.source_key, [])
         if row.source_key == "chw_daily_timesheet":
             result["groups"] = deepcopy(CHW_GROUPS)
+        elif row.source_key == COMMUNITY_TB_KEY:
+            result["groups"] = deepcopy(CHW_COMMUNITY_TB_GROUPS)
+            result["cascade_pairs"] = deepcopy(CHW_COMMUNITY_TB_CASCADES)
         elif row.source_key == "chw_weekend_clinic":
             result["cascade_pairs"] = [("chw_special_clinic_served", "chw_special_clinic_expected", "Clients served exceed expected attendees")]
         elif row.source_key in DATA_CLERK_KEYS:
@@ -179,6 +182,8 @@ def catalog_for_log(db, log) -> list[dict]:
         sources = {item["source_key"] for item in priced if item.get("source_key") and item.get("is_active")}
         result = [item for item in result if item["key"] not in sources]
     result.extend(priced)
+    if not community_placement(assignment):
+        result = [item for item in result if not community_tb(item)]  # days already recorded keep it (below)
     keys = {item["key"] for item in result}
     for entry in db.query(WorkLogEntry).filter(WorkLogEntry.work_log_id == log.id):
         if entry.activity_snapshot and entry.activity_key not in keys:
@@ -196,6 +201,11 @@ def catalog_for_log(db, log) -> list[dict]:
             if not any(item["key"] == "daily_attendance" for item in result):
                 result.insert(0, payroll_attendance(log.cadre_id))
     return result
+
+
+def community_placement(assignment) -> bool:
+    """Placed in a community area rather than at a facility: offered the Community TB activities."""
+    return assignment is not None and assignment.facility_id is None
 
 
 def resolve_activity(db, log, key: str, day, existing=None) -> dict:
@@ -244,6 +254,8 @@ def _resolve_activity(db, log, key: str, day, existing=None) -> dict:
         return deepcopy(existing.activity_snapshot)
     assignment = db.get(StaffAssignment, log.assignment_id)
     custom = db.query(ActivityRate).filter(ActivityRate.key == key).first()
+    if (key == COMMUNITY_TB_KEY or (custom and custom.source_key == COMMUNITY_TB_KEY)) and not community_placement(assignment):
+        raise HTTPException(422, "Community TB activities are for CHWs placed in a community area.")
     if custom:
         successor = db.query(ActivityRate).filter(ActivityRate.supersedes_id == custom.id).first()
         expired = successor and day >= successor.effective_start_date

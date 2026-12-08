@@ -1,0 +1,7 @@
+# HTTPS for the whole system. SITE_ADDRESS comes from .env: a domain such as hrh.example.org, or before there is one,
+# the server's address as an sslip.io name (197-250-35-89.sslip.io). Caddy gets the certificate and renews it.
+# It passes the visitor's real address on in X-Forwarded-For (any such header sent by the visitor is ignored).
+# No compression here: the API keeps small responses uncompressed on purpose (see backend/main.py).
+{$SITE_ADDRESS} {
+	reverse_proxy frontend:80
+}

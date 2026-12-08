@@ -1,5 +1,5 @@
 """Activity-specific daily measures transcribed from the supplied HRH forms."""
-from .chw_forms import CHW_SERVICE_FIELDS, CHW_TB_CONTACT_FIELDS
+from .chw_forms import CHW_COMMUNITY_TB_FIELDS, CHW_SERVICE_FIELDS, CHW_TB_CONTACT_FIELDS
 
 # Each entry is one daily activity. Its measures are shown together in the
 # provider form, reviewer summary, and print view rather than asking staff to
@@ -116,6 +116,7 @@ FIELD_SPECS = {
         *CHW_SERVICE_FIELDS,
         *CHW_TB_CONTACT_FIELDS,
         ("chw_self_tests_distributed", "HIV self-test kits distributed (HTS_SELF)", "Vipimo vya kujipima VVU vilivyosambazwa"),
+        *CHW_COMMUNITY_TB_FIELDS,
     ],
     "DATA_CLERK": [
         ("ctc_transfers_in", "CTC clients transferred in", "Wateja waliohamishiwa kuingia CTC"),
