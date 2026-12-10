@@ -184,6 +184,8 @@ def rotate(db: Session, current: CurrentUser, staff: Staff, new: dict, effective
         system_audit.record(db, current, "staff_assignment", assignment.id, "correct_unused_placement",
                             before=before, after=to_dict(assignment), reason=reason)
         return assignment
+    if len(open_rows) == 1 and effective < open_rows[0].start_date:
+        return _move_placement_back(db, current, staff, open_rows[0], new, effective, reason)
     for row in open_rows:
         if row.start_date >= effective:
             raise HTTPException(status_code=422, detail=f"The current assignment starts on {row.start_date}; the rotation must be later")
@@ -193,6 +195,36 @@ def rotate(db: Session, current: CurrentUser, staff: Staff, new: dict, effective
     db.add(assignment)
     db.flush()
     system_audit.record(db, current, "staff_assignment", assignment.id, "rotate", before=[to_dict(r) for r in open_rows], after=to_dict(assignment), reason=reason)
+    return assignment
+
+
+def _move_placement_back(db: Session, current: CurrentUser, staff: Staff, assignment: StaffAssignment, new: dict,
+                         effective: date, reason: str) -> StaffAssignment:
+    """A placement dated later than the person actually started (registered on the 10th, worked since the 26th of the
+    month before): move it back to `effective`, with the details given, so that earlier month's timesheet can be made.
+    Only the person's one placement, and only before any of its work is submitted: submitted work keeps its history."""
+    from ..models import WorkLog
+    start = assignment.start_date
+    if db.query(StaffAssignment.id).filter(StaffAssignment.staff_id == staff.id, StaffAssignment.id != assignment.id).first():
+        raise HTTPException(422, f"The current placement starts on {start} and follows an earlier one, so it cannot move before "
+                                 f"{start}. A new placement must start after {start}.")
+    if staff.employment_end_date and effective > staff.employment_end_date:
+        raise HTTPException(422, "The placement cannot start after the employment end date.")
+    logs = db.query(WorkLog.status).filter(WorkLog.assignment_id == assignment.id).all()
+    if any(status != "DRAFT" for (status,) in logs):
+        raise HTTPException(409, f"Work under the current placement (from {start}) is already submitted, so its dates are "
+                                 f"protected. A new placement must start after {start}.")
+    if logs and any(getattr(assignment, key) != value for key, value in new.items()):
+        raise HTTPException(409, f"The provider has started a timesheet under the current placement. Move the start date "
+                                 f"back with the same placement (Correct start date), then rotate after {start} if the place changed.")
+    before = {**to_dict(assignment), "employment_start_date": staff.employment_start_date}
+    for key, value in new.items():
+        setattr(assignment, key, value)
+    assignment.start_date = effective
+    if not staff.employment_start_date or staff.employment_start_date > effective:
+        staff.employment_start_date = effective
+    system_audit.record(db, current, "staff_assignment", assignment.id, "move_placement_back", before=before,
+                        after={**to_dict(assignment), "employment_start_date": staff.employment_start_date}, reason=reason)
     return assignment
 
 
