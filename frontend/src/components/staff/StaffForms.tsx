@@ -496,7 +496,7 @@ export function RotateModal({ staff, cadres, onClose, onDone }: { staff: StaffDe
   return (
     <Modal title={`Change facility / placement · ${staff.legal_name}`} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <p className="muted small">The current placement ends the day before the effective date.</p>
+        <p className="muted small">The current placement ends the day before the effective date. A date before the current placement starts moves it back instead (for someone registered after they started work), as long as none of its work is submitted.</p>
         <div className="grid-2">
           <Field label="Effective date (required)">
             <input type="date" value={effective} onChange={(e) => setEffective(e.target.value)} required />
