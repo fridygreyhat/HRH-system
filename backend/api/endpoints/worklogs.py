@@ -35,6 +35,7 @@ from ...models import (
     utcnow,
 )
 from ...services import claims as claims_service
+from ...core.amount_access import sees_amounts, strip_activity
 from ...core.audit_access import visible_audit
 from ...services import notifications
 from ...services import print_batch, public_holidays, service_targets
@@ -252,6 +253,14 @@ def _detail(db: Session, current: CurrentUser, log: WorkLog) -> dict:
                     "amount": c.amount, "currency": c.currency, "category_id": c.category_id}
                    for c in db.query(PaymentClaim).filter(PaymentClaim.work_log_id == log.id)],
     }
+    if not sees_amounts(current, log):
+        # The CTC In-Charge confirms the work happened; what the provider is paid is for Finance only.
+        result["finance_snapshot"] = None
+        result["financial_preview"] = None
+        result["claims"] = [{**claim, "amount": None, "currency": None} for claim in result["claims"]]
+        for row in result["entries"]:
+            row["activity_snapshot"] = strip_activity(row.get("activity_snapshot"))
+    result["amount_visible"] = sees_amounts(current, log)
     _record_review_open(db, current, log, actions)
     return result
 
@@ -333,7 +342,15 @@ def list_worklogs(
     if query is None:
         return []
     order = WorkLog.status_changed_at.asc() if queue else WorkLog.updated_at.desc()
-    return [_summary(db, log) for log in query.order_by(order).limit(500).all()]
+    return [_without_amounts(current, log, _summary(db, log)) for log in query.order_by(order).limit(500).all()]
+
+
+def _without_amounts(current: CurrentUser, log: WorkLog, row: dict) -> dict:
+    """A summary as this user may see it: the CTC In-Charge gets no Services amount (see core.amount_access)."""
+    if not sees_amounts(current, log):
+        row["finance_snapshot"] = None
+    row["amount_visible"] = sees_amounts(current, log)
+    return row
 
 
 @router.get("/print")
@@ -436,7 +453,11 @@ def get_version(log_id: int, version: int, db: Session = Depends(get_db), curren
     row = db.query(WorkLogVersion).filter(WorkLogVersion.work_log_id == log.id, WorkLogVersion.version == version).first()
     if not row:
         raise HTTPException(status_code=404, detail="Version not found")
-    return {"version": row.version, "created_at": row.created_at, "snapshot": row.snapshot}
+    snapshot = row.snapshot
+    if not sees_amounts(current, log) and isinstance(snapshot, dict):
+        snapshot = {**snapshot, "entries": [{**entry, "activity_snapshot": strip_activity(entry.get("activity_snapshot"))}
+                                            for entry in snapshot.get("entries") or []]}
+    return {"version": row.version, "created_at": row.created_at, "snapshot": snapshot}
 
 
 @router.put("/{log_id}")
@@ -710,6 +731,8 @@ def estimate(log_id: int, db: Session = Depends(get_db), current: CurrentUser = 
     log = _get_log(db, current, log_id)
     if log.work_type == "PAYROLL":
         return {"lines": [], "totals": [], "exceptions": [], "report_only": True}
+    if not sees_amounts(current, log):
+        return {"lines": [], "totals": [], "exceptions": [], "amount_hidden": True}
     if log.workflow_version >= 2:
         amount = finance_gate.preview(db, log)
         return {"lines": [{"category": log.work_type, "component": line["activity"], **line} for line in amount["lines"]],

@@ -535,7 +535,7 @@ export function WorkLogDrawer({ logId, onClose, onChanged }: { logId: number; on
 
           {!financeSummaryOnly && (showTimesheet ? <Folded title={tr('Versions', 'Matoleo')}>{versionList}</Folded> : <Section title={tr('Versions', 'Matoleo')}>{versionList}</Section>)}
 
-          {!timesheetStep && log.claims.length > 0 && (
+          {!timesheetStep && log.amount_visible !== false && log.claims.length > 0 && (
             <Section title={tr('Linked claims', 'Madai yaliyounganishwa')}>
               {log.claims.some((claim) => claim.status === 'PENDING_FINANCE_REVIEW') && (
                 <p className="notice notice-info">{tr('Awaiting Regional Finance review. Not payable yet.', 'Inasubiri mapitio ya Fedha ya Mkoa. Bado haiwezi kulipwa.')}</p>

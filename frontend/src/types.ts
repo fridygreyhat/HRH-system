@@ -167,6 +167,8 @@ export interface WorkLogSummary {
   workflow_version: number;
   work_type: 'LEGACY' | 'SERVICES' | 'PAYROLL';
   finance_snapshot: Record<string, unknown> | null;
+  /** False for the CTC In-Charge: the server leaves every Services amount out (Finance only). */
+  amount_visible?: boolean;
   routed_channel: 'FHI360' | 'CSO' | null;
   version: number;
   confirmed_version: number | null;
