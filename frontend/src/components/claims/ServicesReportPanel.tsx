@@ -28,13 +28,16 @@ interface Download {
   amounts: Record<string, string>;
   downloaded_at: string;
   prf: Prf | null;
+  /** Why this download can no longer take a PRF number (claims since paid, cancelled or on another PRF), or null. */
+  blocked: string | null;
 }
 
 const amountsText = (amounts: Record<string, string>) => Object.entries(amounts).map(([currency, total]) => money(total, currency)).join(' + ') || '—';
 
-/** Central Finance downloads the routed Services for a month, then records the PRF it raised for exactly that file. */
-/** `onPaid` lets the page refresh its claim list once a proof marks claims paid. */
-export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
+/** Central Finance downloads the routed Services for a month, then records the PRF it raised for exactly that file,
+ * straight away or later from the list of downloads waiting for a PRF number. `onPaid` refreshes the claim list once a
+ * proof marks claims paid; `asTab` shows it open as the page's PRF tab instead of a folded panel. */
+export function ServicesReportPanel({ onPaid, asTab = false }: { onPaid?: () => void; asTab?: boolean } = {}) {
   const { lang } = useAuth();
   const sw = lang === 'sw';
   // Work is approved after the month ends on the 25th, so the last finished month is the one ready to pay.
@@ -42,7 +45,8 @@ export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
   const [includePrf, setIncludePrf] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [download, setDownload] = useState<Download | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [recorded, setRecorded] = useState('');
   const [number, setNumber] = useState('');
   const [date, setDate] = useState(todayLocal());
   const [note, setNote] = useState('');
@@ -50,6 +54,7 @@ export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
   const [paidNotice, setPaidNotice] = useState('');
   const save = useAction();
   const prfs = useApi<Prf[]>(month ? `/finance/services-payment-report/prfs${qs({ month })}` : null);
+  const waiting = useApi<Download[]>(month ? `/finance/services-payment-report/downloads${qs({ month })}` : null);
   const [showForm, setShowForm] = useState(false);
   const [regionId, setRegionId] = useState('');
   const regions = useApi<{ id: number; name: string }[]>('/finance/regions');
@@ -58,14 +63,15 @@ export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
   const fetchReport = async (format: 'csv' | 'pdf' | 'xlsx', timesheets = false) => {
     setBusy(true);
     setError('');
-    setDownload(null);
+    setRecorded('');
     save.setError(null);
     try {
       const result = await api.blob(`/finance/services-payment-report/export${qs({ month, format, include_prf: includePrf, region_id: regionId, timesheets })}`, 'GET',
         format === 'csv' ? `services-payment-${month}.csv` : timesheets ? `services-timesheets-and-payment-form-${month}.pdf` : `services-payment-form-${month}.${format}`);
       saveBlob(result);
       const id = result.headers?.get('x-download-id');
-      if (id) setDownload(await api.get<Download>(`/finance/services-payment-report/downloads/${id}`));
+      waiting.reload();
+      if (id) setOpenId(Number(id));
     } catch (e) {
       setError(e instanceof Error ? e.message : (sw ? 'Imeshindikana kupakua ripoti ya Huduma.' : 'Could not download the Services report.'));
     } finally {
@@ -73,16 +79,24 @@ export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
     }
   };
 
-  const record = async (event: React.FormEvent) => {
+  const openForm = (id: number | null) => {
+    setOpenId(id);
+    setNumber('');
+    setNote('');
+    setDate(todayLocal());
+    save.setError(null);
+  };
+
+  const record = async (event: React.FormEvent, download: Download) => {
     event.preventDefault();
-    if (!download) return;
     const result = await save.run(() => api.post<Prf>('/finance/services-payment-report/prf', {
       download_id: download.id, prf_number: number.trim(), prf_date: date, note: note.trim() || null,
     }));
     if (result) {
-      setDownload({ ...download, prf: result });
-      setNumber('');
-      setNote('');
+      setRecorded(sw ? `Imerekodiwa kama PRF ${result.prf_number}: madai ${num(result.claim_count)}, ${amountsText(result.amounts)}.`
+        : `Recorded as PRF ${result.prf_number}: ${num(result.claim_count)} claims, ${amountsText(result.amounts)}.`);
+      openForm(null);
+      waiting.reload();
       prfs.reload();
     }
   };
@@ -92,24 +106,25 @@ export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
   const awaitingProof = (prfs.data || []).filter((prf) => prf.paid_count < prf.claim_count).length;
   const prfCount = prfs.data?.length ?? null;
 
-  return (
-    <details className="card folded fin-prf-panel" aria-label={sw ? 'Nyaraka za malipo ya Huduma' : 'Services payment documentation'}>
-      <summary>
-        <span className="fin-prf-title">{sw ? 'Ripoti ya malipo ya Huduma, PRF na uthibitisho wa malipo' : 'Services payment report, PRF and proof of payment'}</span>
-        <span className="fin-prf-meta">
-          {monthText}
-          {prfCount !== null && <> · {sw ? `PRF ${num(prfCount)}` : `${num(prfCount)} ${prfCount === 1 ? 'PRF' : 'PRFs'}`}</>}
-          {awaitingProof > 0 && <> · <span className="fin-prf-due">{sw ? `${num(awaitingProof)} ${awaitingProof === 1 ? 'inasubiri' : 'zinasubiri'} uthibitisho` : `${num(awaitingProof)} awaiting proof`}</span></>}
-        </span>
-      </summary>
+  const ready = (waiting.data || []).filter((row) => !row.blocked).length;
+  const title = sw ? 'Ripoti ya malipo ya Huduma, PRF na uthibitisho wa malipo' : 'Services payment report, PRF and proof of payment';
+  const meta = (
+    <span className="fin-prf-meta">
+      {monthText}
+      {ready > 0 && <> · <span className="fin-prf-due">{sw ? `${num(ready)} ${ready === 1 ? 'inasubiri' : 'zinasubiri'} namba ya PRF` : `${num(ready)} awaiting a PRF number`}</span></>}
+      {prfCount !== null && <> · {sw ? `PRF ${num(prfCount)}` : `${num(prfCount)} ${prfCount === 1 ? 'PRF' : 'PRFs'}`}</>}
+      {awaitingProof > 0 && <> · <span className="fin-prf-due">{sw ? `${num(awaitingProof)} ${awaitingProof === 1 ? 'inasubiri' : 'zinasubiri'} uthibitisho` : `${num(awaitingProof)} awaiting proof`}</span></>}
+    </span>
+  );
+  const body = (
       <div className="stack">
         <div className="row">
           <Field label={sw ? 'Mwezi wa ripoti ya Huduma' : 'Services report month'} hint={payMonthDates(month)}>
-            <input type="month" required value={month} onChange={(e) => { setMonth(e.target.value); setDownload(null); }} />
+            <input type="month" required value={month} onChange={(e) => { setMonth(e.target.value); openForm(null); setRecorded(''); }} />
           </Field>
           {(regions.data?.length || 0) > 1 && (
             <Field label={sw ? 'Mkoa' : 'Region'}>
-              <select value={regionId} onChange={(e) => { setRegionId(e.target.value); setDownload(null); }}>
+              <select value={regionId} onChange={(e) => { setRegionId(e.target.value); openForm(null); }}>
                 <option value="">{sw ? 'Mikoa yote' : 'All regions'}</option>
                 {(regions.data || []).map((region) => <option key={region.id} value={region.id}>{region.name}</option>)}
               </select>
@@ -141,41 +156,65 @@ export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
         </label>
         <Alert>{error}</Alert>
 
-        {download && (
-          <section className="card stack" aria-label={sw ? 'Rekodi PRF' : 'Record the PRF'}>
-            <h3>{sw ? 'Rekodi PRF ya faili hili' : 'Record the PRF for this download'}</h3>
-            <p className="small">
-              {sw
-                ? `Faili ${download.format.toUpperCase()} la ${dateTime(download.downloaded_at)}: madai ${num(download.claim_count)}, mistari ${num(download.row_count)}, jumla ${amountsText(download.amounts)}.`
-                : `${download.format.toUpperCase()} downloaded ${dateTime(download.downloaded_at)}: ${num(download.claim_count)} claims, ${num(download.row_count)} rows, total ${amountsText(download.amounts)}.`}
-            </p>
-            {download.prf ? (
-              <Alert kind="success">{sw ? `Imerekodiwa kama PRF ${download.prf.prf_number}.` : `Recorded as PRF ${download.prf.prf_number}.`}</Alert>
-            ) : download.awaiting_review > 0 ? (
-              <Alert kind="warn">{sw
-                ? `Madai ${num(download.awaiting_review)} bado yanasubiri mapitio ya Fedha Kuu. Yaidhinishe, kisha pakua tena.`
-                : `${num(download.awaiting_review)} claim(s) still await Central Finance review. Approve them, then download again.`}</Alert>
-            ) : includePrf ? (
-              <Alert kind="info">{sw ? 'Pakua tena bila kisanduku hicho ili kurekodi PRF mpya.' : 'Download again without that box ticked to record a new PRF.'}</Alert>
-            ) : (
-              <form className="stack" onSubmit={record}>
-                <div className="grid-2">
-                  <Field label={sw ? 'Namba ya PRF' : 'PRF number'}>
-                    <input required maxLength={50} value={number} onChange={(e) => setNumber(e.target.value)} placeholder="PRF/2026/001" />
-                  </Field>
-                  <Field label={sw ? 'Tarehe ya PRF' : 'PRF date'}>
-                    <input type="date" required max={todayLocal()} value={date} onChange={(e) => setDate(e.target.value)} />
-                  </Field>
-                </div>
-                <Field label={sw ? 'Maelezo (si lazima)' : 'Note (optional)'}>
-                  <input maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
-                </Field>
-                <div><button type="submit" className="btn btn-primary" disabled={save.busy || !number.trim()}>{save.busy ? (sw ? 'Inahifadhi…' : 'Saving…') : (sw ? 'Rekodi PRF' : 'Record PRF')}</button></div>
-                <Alert>{save.error}</Alert>
-              </form>
-            )}
-          </section>
-        )}
+        <section className="stack" aria-label={sw ? 'Zinasubiri namba ya PRF' : 'Waiting for a PRF number'}>
+          <h3>{sw ? 'Zinasubiri namba ya PRF' : 'Waiting for a PRF number'}</h3>
+          <p className="muted small">{sw
+            ? 'Kila upakuaji una madai yaliyokuwa kwenye faili hilo tu. Rekodi namba ya PRF iliyotolewa kwa faili hilo, sasa au baadaye PRF ikishatolewa.'
+            : 'Each download holds exactly the claims in that file. Record the PRF number raised for it, now or later once the PRF is out.'}</p>
+          <Alert kind="success">{recorded || null}</Alert>
+          {waiting.error && <Alert>{waiting.error}</Alert>}
+          {waiting.data && !waiting.data.length && (
+            <p className="muted small">{sw ? 'Hakuna upakuaji unaosubiri namba ya PRF kwa mwezi huu. Pakua fomu ya malipo hapo juu kwanza.' : 'Nothing waiting for a PRF number this month. Download the payment form above first.'}</p>
+          )}
+          {!!waiting.data?.length && (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>{sw ? 'Imepakuliwa' : 'Downloaded'}</th><th className="num">{sw ? 'Madai' : 'Claims'}</th><th className="num">{sw ? 'Jumla' : 'Total'}</th><th>{sw ? 'Namba ya PRF' : 'PRF number'}</th></tr>
+                </thead>
+                <tbody>
+                  {waiting.data.map((row) => (
+                    <React.Fragment key={row.id}>
+                      <tr>
+                        <td><span className="cell-main">{dateTime(row.downloaded_at)}</span><span className="cell-sub">{row.format.toUpperCase()}</span></td>
+                        <td className="num">{num(row.claim_count)}</td>
+                        <td className="num nowrap">{amountsText(row.amounts)}</td>
+                        <td>
+                          {row.blocked
+                            ? <span className="small muted">{row.blocked}</span>
+                            : openId === row.id
+                              ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => openForm(null)}>{sw ? 'Funga' : 'Close'}</button>
+                              : <button type="button" className="btn btn-primary btn-sm" onClick={() => openForm(row.id)}>{sw ? 'Rekodi namba ya PRF' : 'Record PRF number'}</button>}
+                        </td>
+                      </tr>
+                      {openId === row.id && !row.blocked && (
+                        <tr>
+                          <td colSpan={4}>
+                            <form className="stack" onSubmit={(event) => record(event, row)} aria-label={sw ? 'Rekodi PRF' : 'Record the PRF'}>
+                              <div className="grid-2">
+                                <Field label={sw ? 'Namba ya PRF' : 'PRF number'}>
+                                  <input required autoFocus maxLength={50} value={number} onChange={(e) => setNumber(e.target.value)} placeholder="PRF/2026/001" />
+                                </Field>
+                                <Field label={sw ? 'Tarehe ya PRF' : 'PRF date'}>
+                                  <input type="date" required max={todayLocal()} value={date} onChange={(e) => setDate(e.target.value)} />
+                                </Field>
+                              </div>
+                              <Field label={sw ? 'Maelezo (si lazima)' : 'Note (optional)'}>
+                                <input maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+                              </Field>
+                              <div><button type="submit" className="btn btn-primary" disabled={save.busy || !number.trim()}>{save.busy ? (sw ? 'Inahifadhi…' : 'Saving…') : (sw ? 'Rekodi PRF' : 'Record PRF')}</button></div>
+                              <Alert>{save.error}</Alert>
+                            </form>
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
         <h3>{sw ? `PRF za ${monthText}` : `PRFs for ${monthText}`}</h3>
         {prfs.error && <Alert>{prfs.error}</Alert>}
@@ -219,6 +258,23 @@ export function ServicesReportPanel({ onPaid }: { onPaid?: () => void } = {}) {
           onPaid?.();
         }} />}
       </div>
+  );
+
+  if (asTab) {
+    return (
+      <section className="card stack fin-prf-panel" aria-label={title}>
+        <div className="row-between"><h2>{title}</h2>{meta}</div>
+        {body}
+      </section>
+    );
+  }
+  return (
+    <details className="card folded fin-prf-panel" aria-label={sw ? 'Nyaraka za malipo ya Huduma' : 'Services payment documentation'}>
+      <summary>
+        <span className="fin-prf-title">{title}</span>
+        {meta}
+      </summary>
+      {body}
     </details>
   );
 }

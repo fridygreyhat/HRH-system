@@ -97,9 +97,9 @@ test('Regional Finance is reminded of an unsigned Payroll report even after sign
   expect(html).toContain('Reports to sign');
   expect(html).toContain('Iringa');
   expect(html).toContain('Not signed');
-  expect(html).toContain('Send Payroll to the CSO');
-  // The big button opens the reports, not the Services list that is all clear.
-  expect(html).toMatch(/home-cta[^>]*>Send Payroll to the CSO/);
+  expect(html).toContain('Payroll → CSO');
+  // The big button opens the Payroll steps, not the Services list that is all clear.
+  expect(html).toMatch(/home-cta[^>]*>Payroll → CSO/);
 });
 
 test('Regional Finance with every report signed gets no reminder', () => {

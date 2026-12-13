@@ -29,7 +29,7 @@ test('Central Finance downloads a month-specific Services report; CSO has no Ser
   const download = jest.spyOn(apiModule.api, 'blob').mockResolvedValue({ blob: new Blob(), filename: 'services.csv' });
   const save = jest.spyOn(apiModule, 'saveBlob').mockImplementation(() => {});
   mockRoles = ['FHI360_FINANCE'];
-  const { container, close } = render(<Claims />);
+  const { container, close } = render(<Claims initialTab="prf" />); // the report and PRF live on the PRF tab
   try {
     const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'Detailed CSV');
     expect(button).toBeTruthy();
@@ -41,7 +41,7 @@ test('Central Finance downloads a month-specific Services report; CSO has no Ser
     close(); download.mockRestore(); save.mockRestore();
   }
   mockRoles = ['CSO_FINANCE'];
-  const cso = render(<Claims />);
+  const cso = render(<Claims initialTab="prf" />); // no PRF tab for a CSO, even when asked for
   try { expect(cso.container.textContent).not.toContain('Detailed CSV'); }
   finally { cso.close(); }
 });
@@ -78,9 +78,9 @@ test('mixed Regional and Central Finance roles use routing/report links, not man
     const report = [...container.querySelectorAll('button')].find(button => button.textContent === 'Monthly work report');
     act(() => report.click());
     expect(window.location.hash).toBe('#/finance-monthly');
-    const routing = [...container.querySelectorAll('button')].find(button => button.textContent === 'Review Services routing');
+    const routing = [...container.querySelectorAll('button')].find(button => button.textContent === 'Approve and send Services');
     act(() => routing.click());
-    expect(window.location.hash).toBe('#/routing-queue');
+    expect(window.location.hash).toBe('#/finance-desk/SERVICES');
     expect(container.textContent).toContain('view monthly hours and indicators by cadre and provider');
   } finally { close(); }
 });

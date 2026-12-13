@@ -81,15 +81,15 @@ const TASKS: Task[] = [
     hint: { en: 'Read every cadre at your facility', sw: 'Soma kila kada katika kituo chako' },
   },
   {
-    key: 'finance-services', page: 'routing-queue', icon: 'route', roles: ['REGIONAL_FINANCE'],
-    title: { en: 'Services to review', sw: 'Huduma za kukagua' },
-    hint: { en: 'Approve, then send to Central Finance', sw: 'Idhinisha, kisha tuma Fedha Kuu' },
+    key: 'finance-services', page: 'finance-desk', target: 'SERVICES', icon: 'route', roles: ['REGIONAL_FINANCE'],
+    title: { en: 'Services → Central Finance', sw: 'Huduma → Fedha Kuu' },
+    hint: { en: 'Approve the timesheets and amounts, then send', sw: 'Idhinisha majedwali na viasi, kisha tuma' },
     count: { path: ROUTING },
   },
   {
-    key: 'finance-report', page: 'payroll-to-cso', icon: 'wallet', roles: ['REGIONAL_FINANCE'],
-    title: { en: 'Send Payroll to the CSO', sw: 'Tuma Mshahara kwa CSO' },
-    hint: { en: 'Sign each region\u2019s Payroll report: the CSO pays from it', sw: 'Saini ripoti ya Mshahara ya kila mkoa: CSO hulipa kutoka kwayo' },
+    key: 'finance-report', page: 'finance-desk', target: 'PAYROLL', icon: 'wallet', roles: ['REGIONAL_FINANCE'],
+    title: { en: 'Payroll → CSO', sw: 'Mshahara → CSO' },
+    hint: { en: 'Approve the timesheets, then sign and send', sw: 'Idhinisha majedwali, kisha saini na utume' },
     count: { path: SIGNOFFS, pick: rows => unsigned(rows).filter(row => row.work_type === 'PAYROLL').length },
   },
   {
@@ -441,16 +441,16 @@ function summaries(rows: Rows, me: Me, has: (...roles: string[]) => boolean, lan
         ? (sw ? `Huduma ${num(routing.length)} zinasubiri hatua yako.` : `${num(routing.length)} Services ${routing.length === 1 ? 'item waits' : 'items wait'} for you.`)
         : (sw ? 'Hakuna Huduma zinazokusubiri.' : 'No Services are waiting for you.'),
       kpis: [
-        { label: sw ? 'Zinazonisubiri' : 'Waiting on me', value: num(routing.length), icon: 'route', onClick: () => navigate('routing-queue') },
+        { label: sw ? 'Zinazonisubiri' : 'Waiting on me', value: num(routing.length), icon: 'route', onClick: () => navigate('finance-desk', 'SERVICES') },
         { label: sw ? 'Majedwali ya kukagua' : 'Timesheets to check', value: num(timesheets.length), tone: timesheets.length ? 'warn' : 'success', icon: 'clipboard' },
         { label: sw ? 'Malipo ya kukagua' : 'Payments to check', value: num(amounts.length), tone: amounts.length ? 'warn' : 'success', icon: 'wallet' },
         ...(total ? [{ label: sw ? 'Jumla ya kiasi' : 'Total amount', value: total, tone: 'info' as const, icon: 'receipt' as IconName }] : []),
       ],
       list: routing.length ? {
         title: sw ? 'Zinazonisubiri' : 'Waiting on me',
-        more: { label: sw ? 'Zote' : 'See all', page: 'routing-queue' },
+        more: { label: sw ? 'Zote' : 'See all', page: 'finance-desk' },
         items: routing.slice(0, 5).map((item, index) => (
-          <button type="button" className="home-row" key={item.work_log_id ?? index} onClick={() => navigate('routing-queue')}>
+          <button type="button" className="home-row" key={item.work_log_id ?? index} onClick={() => navigate('finance-desk', 'SERVICES')}>
             <span className="home-row-main"><PersonCell name={item.provider_name} sub={item.facility_name || item.region_name} /></span>
             <span className="home-row-side home-row-stack">
               <span className="cell-main">{item.amount === null || !item.currency ? '—' : money(item.amount, item.currency)}</span>

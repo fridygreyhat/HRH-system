@@ -46,3 +46,14 @@ td.num .cell-main, td.num .cell-sub, th.num .cell-sub { text-align: right; }
 .send-month-counts .is-ready { border-left: 4px solid #0f6b73; }
 .send-month-counts dt { color: var(--muted); font-size: .72rem; }
 .send-month-counts dd { margin: .1rem 0 0; font-weight: 700; }
+
+/* Regional Finance "Approve and send": numbered steps, done / to do now / later. */
+.desk-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.desk-step { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.85rem; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.desk-step-n { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; font-weight: 800; background: var(--surface-3); color: var(--muted); }
+.desk-step-body { min-width: 0; display: grid; gap: 0.5rem; }
+.desk-step-body h3 { margin: 0.35rem 0 0; font-size: 1.05rem; }
+.desk-step.is-now { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent); }
+.desk-step.is-now .desk-step-n { background: var(--primary); color: var(--primary-text); }
+.desk-step.is-done .desk-step-n { background: var(--success-soft, #dcfce7); color: var(--success, #15803d); }
+.desk-step.is-later { opacity: 0.72; }

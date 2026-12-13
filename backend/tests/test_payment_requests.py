@@ -124,6 +124,30 @@ def test_claims_still_awaiting_central_review_cannot_go_on_a_prf(api, db, claims
     prf(api, int(download(api, month).headers["x-download-id"]), "PRF-F2")
 
 
+def waiting(api, month, user="fhifin1"):
+    return {row["id"]: row for row in api.get(f"/finance/services-payment-report/downloads?month={month}", user)}
+
+
+def test_the_prf_tab_lists_downloads_waiting_for_a_prf_number_until_one_is_recorded(api, db, claims, v22):  # noqa: F811
+    _, month = claims("chw1", 300)
+    first = int(download(api, month).headers["x-download-id"])
+    second = int(download(api, month).headers["x-download-id"])  # the same claims again, e.g. the PDF after the CSV
+    rows = waiting(api, month)
+    assert {first, second} <= set(rows)
+    assert rows[first]["blocked"] is None and rows[first]["claim_count"] == 1 and rows[first]["amounts"] == {"TZS": "300"}
+    assert list(rows)[0] == max(rows)  # newest first
+
+    prf(api, first, "PRF-W1")  # recorded later, from the list: no new download needed
+    rows = waiting(api, month)
+    assert first not in rows  # it has its PRF number now
+    assert "already on PRF PRF-W1" in rows[second]["blocked"]  # the other copy can no longer take one, and says why
+    prf(api, second, "PRF-W2", expect=409)
+
+    assert all(row_id not in waiting(api, month, user="fhifin2") for row_id in (first, second))  # only your own downloads
+    api.get(f"/finance/services-payment-report/downloads?month={month}", v22["finance"], expect=403)
+    api.get("/finance/services-payment-report/downloads?month=2026-13", "fhifin1", expect=422)
+
+
 def test_only_central_finance_records_their_own_download(api, db, claims, v22):  # noqa: F811
     _, month = claims("chw1")
     mine = int(download(api, month, user="admin").headers["x-download-id"])

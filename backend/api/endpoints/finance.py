@@ -105,6 +105,13 @@ class PrfIn(BaseModel):
         return value.strip() or None if isinstance(value, str) else value
 
 
+@router.get("/services-payment-report/downloads")
+def services_report_downloads(month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), db: Session = Depends(get_db),
+                              current=Depends(require_roles(FHI360_FINANCE))):
+    """Your Services report downloads for the month still waiting for a PRF number, each ready or with why not."""
+    return payment_requests.waiting_for_prf(db, current, month)
+
+
 @router.get("/services-payment-report/downloads/{download_id}")
 def services_report_download(download_id: int, db: Session = Depends(get_db), current=Depends(require_roles(FHI360_FINANCE))):
     return payment_requests.download_out(db, current, download_id)
