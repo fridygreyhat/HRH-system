@@ -8,9 +8,14 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 jest.mock('../../AuthContext', () => ({ useAuth: () => ({ lang: 'en' }) }));
 const mockReload = jest.fn();
 let mockWaiting = [];
+const NOTHING_READY = { claim_ids: [], claim_count: 0, people: 0, amounts: {}, awaiting_review: { claims: 0, amount: '0' } };
+let mockReady = NOTHING_READY;
 jest.mock('../../hooks', () => ({
-  // The downloads still waiting for a PRF number; every other list is empty.
-  useApi: (path) => ({ data: path && path.includes('/downloads') ? mockWaiting : [], error: null, loading: false, reload: mockReload }),
+  // The downloads still waiting for a PRF number and the approved Services ready for one; every other list is empty.
+  useApi: (path) => ({
+    data: path && path.includes('/downloads') ? mockWaiting : path && path.includes('ready-for-prf') ? mockReady : [],
+    error: null, loading: false, reload: mockReload,
+  }),
   useAction: () => ({ busy: false, error: null, setError: jest.fn(), run: async (fn) => fn() }),
 }));
 
@@ -26,12 +31,13 @@ async function mount() {
 }
 
 async function typePrf(container, value) {
-  const input = container.querySelector('input[placeholder="PRF/2026/001"]');
+  // The form beside a downloaded file, in the downloads table (the month's PRF box above has its own fields).
+  const input = container.querySelector('tr form input[placeholder="PRF/2026/001"]');
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await act(async () => container.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+  await act(async () => container.querySelector('tr form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
 }
 
 test('after a download, Central Finance records the PRF for exactly that file', async () => {
@@ -58,7 +64,7 @@ test('a PRF number can be recorded later, from the downloads waiting for one', a
   const post = jest.spyOn(apiModule.api, 'post').mockResolvedValue({ id: 6, prf_number: 'PRF/2', prf_date: '2026-11-09', amounts: { TZS: '750' }, claim_count: 2, note: null, recorded_by: 'CF', recorded_at: '2026-11-09T08:00:00Z' });
   const { container, close } = await mount();
   try {
-    expect(container.textContent).toContain('Waiting for a PRF number');
+    expect(container.textContent).toContain('Or: record the PRF for a file you downloaded');
     expect(container.textContent).toContain('already on PRF PRF/1'); // a download that can no longer take one says why
     const buttons = [...container.querySelectorAll('button')].filter((b) => b.textContent === 'Record PRF number');
     expect(buttons).toHaveLength(1);
@@ -103,4 +109,30 @@ test('Central Finance downloads every Services timesheet with the payment form l
     act(() => root.unmount()); container.remove();
     blob.mockRestore(); save.mockRestore();
   }
+});
+
+test('the Record a PRF number box is always there: it covers the approved Services not on a PRF yet', async () => {
+  mockReady = { claim_ids: [7, 9], claim_count: 2, people: 2, amounts: { TZS: '720000' }, awaiting_review: { claims: 0, amount: '0' } };
+  const post = jest.spyOn(apiModule.api, 'post').mockResolvedValue({ id: 8, prf_number: 'PRF/9', prf_date: '2026-12-01', amounts: { TZS: '720000' }, claim_count: 2, note: null, recorded_by: 'CF', recorded_at: '2026-12-01T08:00:00Z' });
+  const { container, close } = await mount();
+  try {
+    expect(container.textContent).toContain('Approved Services not on a PRF yet: 2 claims for 2 people, total TZS 720,000.');
+    const input = container.querySelector('#prf-number');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'PRF/9');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => input.closest('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })));
+    expect(post).toHaveBeenCalledWith('/finance/services-payment-report/prf/month', expect.objectContaining({ claim_ids: [7, 9], prf_number: 'PRF/9', region_id: null }));
+    expect(container.textContent).toContain('Recorded as PRF PRF/9: 2 claims, TZS 720,000.');
+  } finally { close(); post.mockRestore(); mockReady = NOTHING_READY; }
+});
+
+test('with nothing approved yet, the PRF fields are shown closed, with what to do', async () => {
+  mockReady = { ...NOTHING_READY, awaiting_review: { claims: 3, amount: '90000' } };
+  const { container, close } = await mount();
+  try {
+    expect(container.textContent).toContain('3 claims (TZS 90,000) still wait for your approval. Approve them in the Claims tab and these fields open.');
+    expect(container.querySelector('#prf-number').disabled).toBe(true); // the place is there, closed until there is something to record
+  } finally { close(); mockReady = NOTHING_READY; }
 });

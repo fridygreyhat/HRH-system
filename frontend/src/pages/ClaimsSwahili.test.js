@@ -76,7 +76,7 @@ test('Central Finance opens the PRF tab: report, PRF numbers and proof, without 
   try {
     act(() => [...container.querySelectorAll('.subnav button')].find((b) => b.textContent === 'PRF and payment').click());
     expect(container.querySelector('h2').textContent).toBe('Services payment report, PRF and proof of payment');
-    expect(container.textContent).toContain('Waiting for a PRF number');
+    expect(container.textContent).toContain('Record a PRF number for');
     expect(container.textContent).not.toContain('Claim status');
   } finally { close(); }
 });

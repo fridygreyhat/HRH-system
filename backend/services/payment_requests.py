@@ -77,6 +77,37 @@ def waiting_for_prf(db, current, month: str, limit: int = 30) -> list[dict]:
     return result
 
 
+def ready_for_prf(db, current, month: str, region_id=None) -> dict:
+    """Services Central Finance has approved for the month that are not on a PRF yet: what a PRF recorded now covers."""
+    from . import payment_forms
+    from .services_finance_exports import CLAIM_ID, totals
+    try:
+        form = payment_forms.services_form(db, current, month, region_id, include_prf=False)
+    except HTTPException as error:
+        if error.status_code != 404:
+            raise
+        # Nothing routed to Central Finance for the month yet: nothing to put on a PRF, which is not an error here.
+        form = {"report_rows": [], "rows": [], "awaiting_central_review": {"claims": 0, "amount": "0"}}
+    rows = form["report_rows"]
+    return {"month": month, "region_id": region_id, "claim_ids": sorted({row[CLAIM_ID] for row in rows}),
+            "claim_count": len({row[CLAIM_ID] for row in rows}), "people": len(form["rows"]),
+            "amounts": {currency: str(total) for currency, total in totals(rows).items()},
+            "awaiting_review": form["awaiting_central_review"], "_rows": rows}
+
+
+def record_for_month(db, current, month: str, region_id, prf_number: str, prf_date, note: str | None, claim_ids: list[int]) -> dict:
+    """Record a PRF for exactly the approved Services shown on screen, without downloading the report first. The list
+    is kept as a download record, so the PRF names exactly those claims, as when it is recorded after a download."""
+    from .services_finance_exports import record_download
+    ready = ready_for_prf(db, current, month, region_id)
+    if not ready["claim_ids"]:
+        raise HTTPException(409, "No Services approved by Central Finance are waiting for a PRF in this month.")
+    if sorted(set(claim_ids)) != ready["claim_ids"]:
+        raise HTTPException(409, "The list of Services changed since you opened it. Check it again, then record the PRF.")
+    download = record_download(db, current, month, region_id, "prf", ready["_rows"])
+    return record(db, current, download.id, prf_number, prf_date, note)
+
+
 def record(db, current, download_id: int, prf_number: str, prf_date, note: str | None) -> dict:
     download = (db.query(ServicesReportDownload).filter_by(id=download_id).with_for_update().first())
     if download is None or (download.downloaded_by != current.id and not current.unrestricted):

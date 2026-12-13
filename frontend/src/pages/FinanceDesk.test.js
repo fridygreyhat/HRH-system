@@ -87,6 +87,6 @@ test('Services: approve with the funding programme, then send the month to Centr
     await tick(container, 'I checked these Services');
     await act(async () => button(container, 'Send 2 to Central Finance').click());
     expect(post).toHaveBeenLastCalledWith('/finance/services-month/send', { month: MONTH, region_id: 22, central_reviewer_id: 16, review_confirmed: true });
-    expect(container.textContent).toContain('2 Services sent to Central Finance.');
+    expect(container.textContent).toContain('2 Services timesheets sent to Central Finance.');
   } finally { close(); post.mockRestore(); }
 });

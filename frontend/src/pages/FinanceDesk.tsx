@@ -136,7 +136,7 @@ export function FinanceDesk({ initial }: { initial?: string } = {}) {
       const result = await api.post<{ count: number }>('/finance/services-month/send', {
         month, region_id: Number(regionId), central_reviewer_id: Number(reviewerId), review_confirmed: true,
       });
-      setNotice(sw ? `Huduma ${num(result.count)} zimetumwa kwa Fedha Kuu.` : `${num(result.count)} Services sent to Central Finance.`);
+      setNotice(sw ? `Huduma ${num(result.count)} zimetumwa kwa Fedha Kuu.` : `${num(result.count)} Services ${result.count === 1 ? 'timesheet' : 'timesheets'} sent to Central Finance.`);
     } catch (e) {
       setError(e instanceof Error ? e.message : (sw ? 'Imeshindikana kutuma kwa Fedha Kuu.' : 'Could not send to Central Finance.'));
     } finally {
