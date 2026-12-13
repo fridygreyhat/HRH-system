@@ -124,6 +124,30 @@ def test_claims_still_awaiting_central_review_cannot_go_on_a_prf(api, db, claims
     prf(api, int(download(api, month).headers["x-download-id"]), "PRF-F2")
 
 
+def waiting(api, month, user="fhifin1"):
+    return {row["id"]: row for row in api.get(f"/finance/services-payment-report/downloads?month={month}", user)}
+
+
+def test_the_prf_tab_lists_downloads_waiting_for_a_prf_number_until_one_is_recorded(api, db, claims, v22):  # noqa: F811
+    _, month = claims("chw1", 300)
+    first = int(download(api, month).headers["x-download-id"])
+    second = int(download(api, month).headers["x-download-id"])  # the same claims again, e.g. the PDF after the CSV
+    rows = waiting(api, month)
+    assert {first, second} <= set(rows)
+    assert rows[first]["blocked"] is None and rows[first]["claim_count"] == 1 and rows[first]["amounts"] == {"TZS": "300"}
+    assert list(rows)[0] == max(rows)  # newest first
+
+    prf(api, first, "PRF-W1")  # recorded later, from the list: no new download needed
+    rows = waiting(api, month)
+    assert first not in rows  # it has its PRF number now
+    assert "already on PRF PRF-W1" in rows[second]["blocked"]  # the other copy can no longer take one, and says why
+    prf(api, second, "PRF-W2", expect=409)
+
+    assert all(row_id not in waiting(api, month, user="fhifin2") for row_id in (first, second))  # only your own downloads
+    api.get(f"/finance/services-payment-report/downloads?month={month}", v22["finance"], expect=403)
+    api.get("/finance/services-payment-report/downloads?month=2026-13", "fhifin1", expect=422)
+
+
 def test_only_central_finance_records_their_own_download(api, db, claims, v22):  # noqa: F811
     _, month = claims("chw1")
     mine = int(download(api, month, user="admin").headers["x-download-id"])
@@ -215,3 +239,30 @@ def test_a_claim_still_awaiting_finance_review_shows_its_trace(api, db, route): 
     finally:
         claim.status = "CANCELLED"
         db.commit()
+
+
+def test_central_finance_records_a_prf_for_the_approved_services_without_downloading_first(api, db, claims, v22):  # noqa: F811
+    first, month = claims("chw1", 300)
+    second, _ = claims("hcp1", 450)
+    waiting, _ = claims("clerk1", 200)
+    db.get(PaymentClaim, waiting.id).status = "PENDING_CENTRAL_REVIEW"  # not approved by Central Finance yet
+    db.commit()
+    path = f"/finance/services-payment-report/ready-for-prf?month={month}"
+    ready = api.get(path, "fhifin1")
+    assert {first.id, second.id} <= set(ready["claim_ids"]) and waiting.id not in ready["claim_ids"]
+    assert ready["awaiting_review"]["claims"] >= 1
+    body = {"month": month, "claim_ids": ready["claim_ids"], "prf_number": "PRF-M1", "prf_date": str(local_today())}
+
+    api.post("/finance/services-payment-report/prf/month", "fhifin1", {**body, "claim_ids": [first.id]}, expect=409)  # list changed
+    recorded = api.post("/finance/services-payment-report/prf/month", "fhifin1", body, expect=201)
+    assert recorded["prf_number"] == "PRF-M1" and recorded["claim_count"] == len(ready["claim_ids"])
+    assert "PRF-M1" in [row["prf_number"] for row in api.get(f"/finance/services-payment-report/prfs?month={month}", "fhifin1")]
+    assert api.get(path, "fhifin1")["claim_count"] == 0  # all on the PRF now
+    api.post("/finance/services-payment-report/prf/month", "fhifin1", {**body, "prf_number": "PRF-M2"}, expect=409)
+    api.get(path, v22["finance"], expect=403)
+    api.post("/finance/services-payment-report/prf/month", "fhifin1", {**body, "prf_number": "=CMD()"}, expect=422)
+
+
+def test_a_month_with_nothing_routed_shows_nothing_to_record_not_an_error(api):
+    ready = api.get("/finance/services-payment-report/ready-for-prf?month=2001-02", "fhifin1")
+    assert ready["claim_count"] == 0 and ready["awaiting_review"]["claims"] == 0

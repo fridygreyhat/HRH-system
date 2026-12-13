@@ -45,9 +45,12 @@ function claimKpis(rows: ClaimSummary[], sw: boolean, central: boolean, status: 
   ];
 }
 
-export function Claims() {
+export function Claims({ initialTab }: { initialTab?: string } = {}) {
   const { hasRole, lang } = useAuth();
   const sw = lang === 'sw';
+  // Central Finance has a second tab for the Services payment report, PRF numbers and proof of payment.
+  const central = hasRole('FHI360_FINANCE');
+  const [tab, setTab] = useState<'claims' | 'prf'>(central && initialTab === 'prf' ? 'prf' : 'claims');
   // Prefer the Regional Finance workflow even when the account also holds
   // Central Finance access. Its manual form is invalid for new work logs.
   const regionalFinance = hasRole('REGIONAL_FINANCE') && !hasRole('SUPER_ADMIN');
@@ -74,13 +77,21 @@ export function Claims() {
         <h1>{onlyProvider ? (sw ? 'Madai yangu ya malipo' : 'My payment claims') : (sw ? 'Madai ya malipo' : 'Payment claims')}</h1>
       </header>
 
+      {central && (
+        <nav className="subnav" aria-label={sw ? 'Sehemu za madai ya malipo' : 'Payment claims sections'}>
+          <button type="button" aria-current={tab === 'claims' ? 'page' : undefined} onClick={() => setTab('claims')}>{sw ? 'Madai' : 'Claims'}</button>
+          <button type="button" aria-current={tab === 'prf' ? 'page' : undefined} onClick={() => setTab('prf')}>{sw ? 'PRF na malipo' : 'PRF and payment'}</button>
+        </nav>
+      )}
+
+      {tab === 'prf' && <ServicesReportPanel asTab onPaid={claims.reload} />}
+
+      {tab === 'claims' && <>
       {!providerOnly && claims.data && claims.data.length > 0 && (
         <KpiStrip label={sw ? 'Muhtasari wa madai' : 'Claims at a glance'} items={claimKpis(claims.data, sw, hasRole('FHI360_FINANCE'), status, setStatus)} />
       )}
 
       {regionalFinance && <RegionalFinanceNextSteps />}
-
-      {hasRole('FHI360_FINANCE') && <ServicesReportPanel onPaid={claims.reload} />}
 
       <div className="fin-toolbar">
         <div className="filters" role="search">
@@ -228,6 +239,7 @@ export function Claims() {
         <span>{sw ? 'Ukurasa' : 'Page'} {page + 1}</span>
         <button className="btn btn-secondary" disabled={claims.loading || (claims.data?.length || 0) < 100} onClick={() => setPage(page + 1)}>{sw ? 'Madai yanayofuata' : 'Next claims'}</button>
       </nav>}
+      </>}
 
       {servicesProofPayment && (
         <ServicesProofPaymentDialog

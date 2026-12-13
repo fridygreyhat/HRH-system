@@ -105,6 +105,13 @@ class PrfIn(BaseModel):
         return value.strip() or None if isinstance(value, str) else value
 
 
+@router.get("/services-payment-report/downloads")
+def services_report_downloads(month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), db: Session = Depends(get_db),
+                              current=Depends(require_roles(FHI360_FINANCE))):
+    """Your Services report downloads for the month still waiting for a PRF number, each ready or with why not."""
+    return payment_requests.waiting_for_prf(db, current, month)
+
+
 @router.get("/services-payment-report/downloads/{download_id}")
 def services_report_download(download_id: int, db: Session = Depends(get_db), current=Depends(require_roles(FHI360_FINANCE))):
     return payment_requests.download_out(db, current, download_id)
@@ -114,6 +121,36 @@ def services_report_download(download_id: int, db: Session = Depends(get_db), cu
 def record_prf(body: PrfIn, db: Session = Depends(get_db), current=Depends(require_roles(FHI360_FINANCE))):
     """After downloading the Services report, Central Finance records the PRF raised for exactly those claims."""
     return payment_requests.record(db, current, body.download_id, body.prf_number, body.prf_date, body.note)
+
+
+@router.get("/services-payment-report/ready-for-prf")
+def ready_for_prf(month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), region_id: Optional[int] = Query(default=None, gt=0),
+                  db: Session = Depends(get_db), current=Depends(require_roles(FHI360_FINANCE))):
+    """Approved Services of the month not on a PRF yet, and how many still wait for Central Finance approval."""
+    result = payment_requests.ready_for_prf(db, current, month, region_id)
+    result.pop("_rows")
+    return result
+
+
+class PrfMonthIn(BaseModel):
+    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    region_id: Optional[int] = Field(default=None, gt=0)
+    claim_ids: list[int] = Field(min_length=1, max_length=5000)
+    prf_number: str = Field(min_length=1, max_length=50, pattern=r"^[A-Za-z0-9][A-Za-z0-9 /._-]*$")
+    prf_date: date
+    note: Optional[str] = Field(default=None, max_length=1000)
+
+    @field_validator("prf_number", "note", mode="before")
+    @classmethod
+    def trim(cls, value):
+        return value.strip() or None if isinstance(value, str) else value
+
+
+@router.post("/services-payment-report/prf/month", status_code=201)
+def record_prf_for_month(body: PrfMonthIn, db: Session = Depends(get_db), current=Depends(require_roles(FHI360_FINANCE))):
+    """Record the PRF for the month's approved Services shown on screen, with no download needed first."""
+    return payment_requests.record_for_month(db, current, body.month, body.region_id, body.prf_number, body.prf_date,
+                                             body.note, body.claim_ids)
 
 
 @router.get("/services-payment-report/prf/{prf_id}/claims")

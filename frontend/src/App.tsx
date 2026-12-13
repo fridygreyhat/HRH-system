@@ -23,6 +23,7 @@ const CommunityClaims = lazyPage(() => import('./pages/CommunityClaims').then((m
 const CsoPortal = lazyPage(() => import('./pages/CsoPortal').then((m) => m.CsoPortal));
 const Dashboard = lazyPage(() => import('./pages/Dashboard').then((m) => m.Dashboard));
 const FinanceMonthlyReport = lazyPage(() => import('./pages/FinanceMonthlyReport').then((m) => m.FinanceMonthlyReport));
+const FinanceDesk = lazyPage(() => import('./pages/FinanceDesk').then((m) => m.FinanceDesk));
 const MonthlyServicesBudgets = lazyPage(() => import('./pages/MonthlyServicesBudgets').then((m) => m.MonthlyServicesBudgets));
 const MyWorkLogs = lazyPage(() => import('./pages/MyWorkLogs').then((m) => m.MyWorkLogs));
 const Organizations = lazyPage(() => import('./pages/Organizations').then((m) => m.Organizations));
@@ -52,6 +53,8 @@ interface Page {
   group: string;
   roles: string[];
   render: (target?: string) => React.ReactNode;
+  /** false: reachable by link only, not listed in the menu (kept for older links). */
+  menu?: boolean;
 }
 
 const EVERY_ROLE = ['PROVIDER', 'SUPERVISOR', 'FACILITY_IN_CHARGE', 'CSO_TECHNICAL_OFFICER', 'TECHNICAL_OFFICER', 'RPM', 'REGIONAL_FINANCE', 'COMMUNITY_VERIFIER',
@@ -60,7 +63,7 @@ const EVERY_ROLE = ['PROVIDER', 'SUPERVISOR', 'FACILITY_IN_CHARGE', 'CSO_TECHNIC
 /** Menu wording in Kiswahili, the default language. */
 const LABELS_SW: Record<string, string> = {
   home: 'Mwanzo', dashboard: 'Dashibodi', 'my-logs': 'Kumbukumbu zangu', 'payment-details': 'Taarifa za malipo', 'backdate-access': 'Ruhusa ya tarehe zilizopita',
-  rates: 'Viwango vya huduma', 'pay-periods': 'Vipindi vya malipo', 'public-holidays': 'Sikukuu', 'routing-queue': 'Huduma za kukagua', 'payroll-to-cso': 'Mshahara kwa CSO', 'finance-downloads': 'Upakuaji wa Fedha', 'bulk-approval': 'Idhinisha majedwali', 'finance-monthly': 'Ripoti ya mwezi', reconciliation: 'Ukaguzi wa fedha',
+  rates: 'Viwango vya huduma', 'pay-periods': 'Vipindi vya malipo', 'public-holidays': 'Sikukuu', 'finance-desk': 'Idhinisha na utume', 'routing-queue': 'Huduma za kukagua', 'payroll-to-cso': 'Mshahara kwa CSO', 'finance-downloads': 'Upakuaji wa Fedha', 'bulk-approval': 'Idhinisha majedwali', 'finance-monthly': 'Ripoti ya mwezi', reconciliation: 'Ukaguzi wa fedha',
   'review-cadres': 'Mgawo wa wakaguzi', worklogs: 'Mapitio ya majedwali', claims: 'Madai ya malipo', batches: 'Makundi ya malipo', budgets: 'Bajeti ya huduma',
   'salary-amounts': 'Viwango vya mishahara', cso: 'Malipo ya CSO', 'community-claims': 'Madai ya jamii', staff: 'Daftari la watumishi', organizations: 'Mashirika na mikoa', admin: 'Utawala',
 };
@@ -68,7 +71,7 @@ const DESCRIPTIONS_SW: Record<string, string> = {
   'my-logs': 'Rekodi na uwasilishe kazi zako za kila siku', 'payment-details': 'Akaunti yako ya benki na simu ya malipo',
   'backdate-access': 'Ruhusa ya muda kwa tarehe zilizopita', rates: 'Huduma, viwango vya kila siku na siku za chini',
   'pay-periods': 'Ratiba za kazi na malipo za mikoa', 'public-holidays': 'Sikukuu zinazoonekana kwenye kalenda na majedwali',
-  'routing-queue': 'Idhinisha na upeleke Huduma', 'payroll-to-cso': 'Saini Mshahara na uutume kwa CSO', 'finance-downloads': 'Majedwali, shughuli, malipo na faili la kuingiza', 'bulk-approval': 'Idhinisha majedwali safi kwa pamoja', 'finance-monthly': 'Jumla ya kazi zilizoidhinishwa kwa mwezi', reconciliation: 'Dashibodi ya mshahara, Huduma na bajeti; kilichoidhinishwa dhidi ya kilicholipwa',
+  'finance-desk': 'Idhinisha majedwali, tuma Mshahara kwa CSO na Huduma kwa Fedha Kuu', 'routing-queue': 'Idhinisha na upeleke Huduma', 'payroll-to-cso': 'Saini Mshahara na uutume kwa CSO', 'finance-downloads': 'Majedwali, shughuli, malipo na faili la kuingiza', 'bulk-approval': 'Idhinisha majedwali safi kwa pamoja', 'finance-monthly': 'Jumla ya kazi zilizoidhinishwa kwa mwezi', reconciliation: 'Dashibodi ya mshahara, Huduma na bajeti; kilichoidhinishwa dhidi ya kilicholipwa',
   'review-cadres': 'Kada na maeneo ya wakaguzi', worklogs: 'Amua majedwali ya eneo lako', claims: 'Andaa, idhinisha na ufuatilie madai',
   batches: 'Faili za malipo, makabidhiano na stakabadhi', budgets: 'Bajeti za Huduma za mikoa kwa mwezi', 'salary-amounts': 'Mshahara wa mwezi kwa kila ngazi',
   cso: 'Malipo, uthibitisho na majedwali ya mishahara', 'community-claims': 'Madai ya jamii na malipo yake', staff: 'Watumishi, vituo vyao na mizunguko',
@@ -77,10 +80,10 @@ const DESCRIPTIONS_SW: Record<string, string> = {
 const GROUPS_SW: Record<string, string> = { Overview: 'Muhtasari', Work: 'Kazi', Finance: 'Fedha', Registry: 'Daftari', System: 'Mfumo' };
 /** The bottom bar on phones: the pages a role opens most, in order. */
 const PHONE_LABELS: Record<string, { en: string; sw: string }> = {
-  home: { en: 'Home', sw: 'Mwanzo' }, 'my-logs': { en: 'My logs', sw: 'Kazi' }, worklogs: { en: 'Reviews', sw: 'Mapitio' }, 'routing-queue': { en: 'Services', sw: 'Huduma' },
+  home: { en: 'Home', sw: 'Mwanzo' }, 'my-logs': { en: 'My logs', sw: 'Kazi' }, worklogs: { en: 'Reviews', sw: 'Mapitio' }, 'routing-queue': { en: 'Services', sw: 'Huduma' }, 'finance-desk': { en: 'Approve', sw: 'Idhinisha' },
   cso: { en: 'Payments', sw: 'Malipo' }, claims: { en: 'Claims', sw: 'Madai' }, staff: { en: 'Staff', sw: 'Watumishi' }, 'community-claims': { en: 'Community', sw: 'Jamii' }, dashboard: { en: 'Overview', sw: 'Muhtasari' },
 };
-const PHONE_PAGES = ['my-logs', 'worklogs', 'routing-queue', 'cso', 'claims', 'staff', 'community-claims', 'dashboard'];
+const PHONE_PAGES = ['my-logs', 'worklogs', 'finance-desk', 'routing-queue', 'cso', 'claims', 'staff', 'community-claims', 'dashboard'];
 
 export const PAGES: Page[] = [
   { key: 'home', label: 'Home', description: 'Your work today', icon: 'home', group: 'Overview', roles: EVERY_ROLE, render: () => <Home /> },
@@ -99,9 +102,10 @@ export const PAGES: Page[] = [
   { key: 'rates', label: 'Service amounts', description: 'Services, daily amounts and minimum days', icon: 'receipt', group: 'Finance', roles: ['TECHNICAL_OFFICER', 'RPM', 'REGIONAL_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <Rates /> },
   { key: 'pay-periods', label: 'Pay periods', description: 'Regional work and pay schedules', icon: 'calendar', group: 'Finance', roles: ['TECHNICAL_OFFICER', 'CENTRAL_ADMIN', 'FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <PayPeriods /> },
   { key: 'public-holidays', label: 'Public holidays', description: 'Holidays shown on calendars and timesheets', icon: 'calendar', group: 'System', roles: ['CENTRAL_ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN'], render: () => <PublicHolidays /> },
-  { key: 'bulk-approval', label: 'Approve timesheets', description: 'Approve clean timesheets together', icon: 'check', group: 'Finance', roles: ['REGIONAL_FINANCE', 'SUPER_ADMIN'], render: (target) => <BulkApproval initial={target} /> },
-  { key: 'routing-queue', label: 'Services to review', description: 'Approve and route Services', icon: 'route', group: 'Finance', roles: ['REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <RoutingQueue /> },
-  { key: 'payroll-to-cso', label: 'Payroll to CSO', description: 'Sign Payroll and send it to the CSO', icon: 'wallet', group: 'Finance', roles: ['REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <PayrollToCso /> },
+  { key: 'finance-desk', label: 'Approve and send', description: 'Approve timesheets, send Payroll to the CSO and Services to Central Finance', icon: 'check', group: 'Finance', roles: ['REGIONAL_FINANCE', 'SUPER_ADMIN'], render: (target) => <FinanceDesk initial={target} /> },
+  { key: 'bulk-approval', menu: false, label: 'Approve timesheets', description: 'Approve clean timesheets together', icon: 'check', group: 'Finance', roles: ['REGIONAL_FINANCE', 'SUPER_ADMIN'], render: (target) => <BulkApproval initial={target} /> },
+  { key: 'routing-queue', menu: false, label: 'Services to review', description: 'Approve and route Services', icon: 'route', group: 'Finance', roles: ['REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <RoutingQueue /> },
+  { key: 'payroll-to-cso', menu: false, label: 'Payroll to CSO', description: 'Sign Payroll and send it to the CSO', icon: 'wallet', group: 'Finance', roles: ['REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <PayrollToCso /> },
   { key: 'finance-downloads', label: 'Finance downloads', description: 'Timesheets, activities, payment summary, import file', icon: 'table', group: 'Finance', roles: ['REGIONAL_FINANCE', 'FHI360_FINANCE', 'CSO_FINANCE', 'SUPER_ADMIN'], render: () => <FinanceDownloads /> },
   { key: 'finance-monthly', label: 'Monthly work report', description: 'Approved work totals by pay month', icon: 'calendar', group: 'Finance', roles: ['REGIONAL_FINANCE', 'FHI360_FINANCE', 'CSO_FINANCE', 'SUPER_ADMIN'], render: (target) => <FinanceMonthlyReport initial={target} /> },
   { key: 'review-cadres', label: 'Review assignments', description: 'Reviewer cadres and areas', icon: 'users', group: 'System', roles: ['SYSTEM_ADMIN', 'SUPER_ADMIN'], render: () => <ReviewCadres /> },
@@ -121,7 +125,7 @@ export const PAGES: Page[] = [
     icon: 'receipt',
     group: 'Finance',
     roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'REGIONAL_FINANCE', 'RPM', 'OVERSIGHT', 'COMMUNITY_VERIFIER', 'PROVIDER'],
-    render: () => <Claims />,
+    render: (target) => <Claims initialTab={target} />,
   },
   { key: 'batches', label: 'Payment batches', description: 'Payment exports, handoffs and receipts', icon: 'layers', group: 'Finance', roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'OVERSIGHT'], render: () => <Batches /> },
   { key: 'budgets', label: 'Service budgets', description: 'Monthly regional Services budgets', icon: 'wallet', group: 'Finance', roles: ['REGIONAL_FINANCE', 'FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <MonthlyServicesBudgets /> },
@@ -229,7 +233,7 @@ function App() {
     return lang === 'sw' ? LABELS_SW[page.key] || page.label : page.label;
   };
   const banded = current && current.key !== 'home' && current.key !== 'dashboard';
-  const phonePages = [pages[0], ...PHONE_PAGES.map((key) => pages.find((page) => page.key === key)).filter((page): page is Page => Boolean(page))].filter(Boolean).slice(0, 4);
+  const phonePages = [pages[0], ...PHONE_PAGES.map((key) => pages.find((page) => page.key === key && page.menu !== false)).filter((page): page is Page => Boolean(page))].filter(Boolean).slice(0, 4);
   const term = menuSearch.trim().toLocaleLowerCase();
 
   useEffect(() => setMenuOpen(false), [route.page]);
@@ -295,7 +299,7 @@ function App() {
             </label>
           )}
           {GROUPS.map((group) => {
-            const items = pages.filter((p) => p.group === group && (!term || label(p).toLocaleLowerCase().includes(term) || p.label.toLocaleLowerCase().includes(term)));
+            const items = pages.filter((p) => p.group === group && p.menu !== false && (!term || label(p).toLocaleLowerCase().includes(term) || p.label.toLocaleLowerCase().includes(term)));
             if (!items.length) return null;
             return (
               <div key={group} className="nav-group">

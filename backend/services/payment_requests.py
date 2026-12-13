@@ -38,6 +38,76 @@ def download_out(db, current, download_id: int) -> dict:
             "downloaded_at": download.created_at, "prf": prf_out(db, prf) if prf else None}
 
 
+def blocker(db, download: ServicesReportDownload, claims: list[PaymentClaim]) -> str | None:
+    """Why this download can no longer take a PRF number, or None when it can. The PRF must name exactly its claims."""
+    if not download.claim_ids:
+        return "This download has no claims."
+    waiting = sum(1 for claim in claims if claim.status == central_review.PENDING)
+    if waiting:
+        return (f"{waiting} claim(s) in this download still await Central Finance review. Approve them first, "
+                "then download the report again and record the PRF from the new file.")
+    if len(claims) != len(download.claim_ids) or any(claim.status == "CANCELLED" for claim in claims):
+        return "A claim in this download has since been cancelled. Download the report again and raise the PRF from the new file."
+    batched = [claim.id for claim in claims if claim.batch_id is not None or claim.payment_status not in ("NOT_STARTED", "FAILED")]
+    if batched:
+        return (f"{len(batched)} claim(s) in this download are already in a payment batch or paid. "
+                "Download the report again: it leaves those claims out.")
+    taken = (db.query(PaymentRequestForm.prf_number).join(PaymentRequestFormClaim, PaymentRequestFormClaim.prf_id == PaymentRequestForm.id)
+             .filter(PaymentRequestFormClaim.claim_id.in_(download.claim_ids)).distinct().all())
+    if taken:
+        return (f"Some claims in this download are already on PRF {', '.join(sorted(n for (n,) in taken))}. "
+                "Download the report again: it leaves those claims out.")
+    return None
+
+
+def waiting_for_prf(db, current, month: str, limit: int = 30) -> list[dict]:
+    """The caller's Services report downloads for the month that have no PRF number yet, newest first: the PRF can be
+    recorded any time after the download (often days later, once the PRF is raised), not only straight away."""
+    rows = (db.query(ServicesReportDownload)
+            .filter(ServicesReportDownload.month == month, ~ServicesReportDownload.id.in_(select(PaymentRequestForm.download_id)))
+            .order_by(ServicesReportDownload.created_at.desc(), ServicesReportDownload.id.desc()))
+    if not current.unrestricted:
+        rows = rows.filter(ServicesReportDownload.downloaded_by == current.id)
+    result = []
+    for download in rows.limit(limit):
+        if not download.claim_ids:
+            continue
+        claims = db.query(PaymentClaim).filter(PaymentClaim.id.in_(download.claim_ids)).all()
+        result.append({**download_out(db, current, download.id), "blocked": blocker(db, download, claims)})
+    return result
+
+
+def ready_for_prf(db, current, month: str, region_id=None) -> dict:
+    """Services Central Finance has approved for the month that are not on a PRF yet: what a PRF recorded now covers."""
+    from . import payment_forms
+    from .services_finance_exports import CLAIM_ID, totals
+    try:
+        form = payment_forms.services_form(db, current, month, region_id, include_prf=False)
+    except HTTPException as error:
+        if error.status_code != 404:
+            raise
+        # Nothing routed to Central Finance for the month yet: nothing to put on a PRF, which is not an error here.
+        form = {"report_rows": [], "rows": [], "awaiting_central_review": {"claims": 0, "amount": "0"}}
+    rows = form["report_rows"]
+    return {"month": month, "region_id": region_id, "claim_ids": sorted({row[CLAIM_ID] for row in rows}),
+            "claim_count": len({row[CLAIM_ID] for row in rows}), "people": len(form["rows"]),
+            "amounts": {currency: str(total) for currency, total in totals(rows).items()},
+            "awaiting_review": form["awaiting_central_review"], "_rows": rows}
+
+
+def record_for_month(db, current, month: str, region_id, prf_number: str, prf_date, note: str | None, claim_ids: list[int]) -> dict:
+    """Record a PRF for exactly the approved Services shown on screen, without downloading the report first. The list
+    is kept as a download record, so the PRF names exactly those claims, as when it is recorded after a download."""
+    from .services_finance_exports import record_download
+    ready = ready_for_prf(db, current, month, region_id)
+    if not ready["claim_ids"]:
+        raise HTTPException(409, "No Services approved by Central Finance are waiting for a PRF in this month.")
+    if sorted(set(claim_ids)) != ready["claim_ids"]:
+        raise HTTPException(409, "The list of Services changed since you opened it. Check it again, then record the PRF.")
+    download = record_download(db, current, month, region_id, "prf", ready["_rows"])
+    return record(db, current, download.id, prf_number, prf_date, note)
+
+
 def record(db, current, download_id: int, prf_number: str, prf_date, note: str | None) -> dict:
     download = (db.query(ServicesReportDownload).filter_by(id=download_id).with_for_update().first())
     if download is None or (download.downloaded_by != current.id and not current.unrestricted):
@@ -50,22 +120,10 @@ def record(db, current, download_id: int, prf_number: str, prf_date, note: str |
     if db.query(exists().where(PaymentRequestForm.prf_number == prf_number)).scalar():
         raise HTTPException(409, f"PRF {prf_number} is already recorded. Check the number.")
     claims = db.query(PaymentClaim).filter(PaymentClaim.id.in_(download.claim_ids)).with_for_update().all()
-    waiting = sum(1 for claim in claims if claim.status == central_review.PENDING)
-    if waiting:
-        raise HTTPException(409, f"{waiting} claim(s) in this download still await Central Finance review. Approve them first, "
-                                 "then download the report again and record the PRF from the new file.")
-    if len(claims) != len(download.claim_ids) or any(claim.status == "CANCELLED" for claim in claims):
-        raise HTTPException(409, "A claim in this download has since been cancelled. Download the report again and raise the PRF from the new file.")
     # Checked again under the lock: a claim batched or paid since the download must not get a second instruction.
-    batched = [claim.id for claim in claims if claim.batch_id is not None or claim.payment_status not in ("NOT_STARTED", "FAILED")]
-    if batched:
-        raise HTTPException(409, f"{len(batched)} claim(s) in this download are already in a payment batch or paid. "
-                                 "Download the report again: it leaves those claims out.")
-    taken = (db.query(PaymentRequestForm.prf_number).join(PaymentRequestFormClaim, PaymentRequestFormClaim.prf_id == PaymentRequestForm.id)
-             .filter(PaymentRequestFormClaim.claim_id.in_(download.claim_ids)).distinct().all())
-    if taken:
-        raise HTTPException(409, f"Some claims in this download are already on PRF {', '.join(sorted(n for (n,) in taken))}. "
-                                 "Download the report again: it leaves those claims out.")
+    reason = blocker(db, download, claims)
+    if reason:
+        raise HTTPException(409, reason)
     prf = PaymentRequestForm(prf_number=prf_number, prf_date=prf_date, download_id=download.id, month=download.month,
                              region_id=download.region_id, amounts=download.amounts, claim_count=len(download.claim_ids),
                              note=note, recorded_by=current.id)

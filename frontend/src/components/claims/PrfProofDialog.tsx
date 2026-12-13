@@ -67,7 +67,7 @@ export function PrfProofDialog({ prf, onClose, onDone }: {
         {list.loading && !list.data && <p className="muted" role="status">{sw ? 'Inapakia madai ya PRF…' : 'Loading the PRF claims…'}</p>}
         {list.data && (
           <>
-            <p><strong>{sw ? `Madai ${num(unpaid.length)} ya kulipwa` : `${num(unpaid.length)} claims to pay`}</strong>
+            <p><strong>{sw ? `Madai ${num(unpaid.length)} ya kulipwa` : `${num(unpaid.length)} ${unpaid.length === 1 ? 'claim' : 'claims'} to pay`}</strong>
               {' · '}{money(total, currency)}{rows.length > unpaid.length && (sw ? ` · ${num(rows.length - unpaid.length)} tayari yamelipwa` : ` · ${num(rows.length - unpaid.length)} already paid`)}</p>
             {blocked.length > 0 && <Alert kind="warn">{sw
               ? `Madai ${num(blocked.length)} hayako tayari kwa malipo: ${blocked.map((row) => `#${row.claim_id}`).join(', ')}.`

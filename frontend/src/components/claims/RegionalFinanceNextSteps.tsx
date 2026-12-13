@@ -20,7 +20,7 @@ export function RegionalFinanceNextSteps() {
       </div>
       <div className="row">
         <button type="button" className="btn btn-primary" onClick={() => navigate('finance-monthly')}>{sw ? 'Ripoti ya kazi ya mwezi' : 'Monthly work report'}</button>
-        <button type="button" className="btn btn-secondary" onClick={() => navigate('routing-queue')}>{sw ? 'Fungua Huduma za kukagua' : 'Review Services routing'}</button>
+        <button type="button" className="btn btn-secondary" onClick={() => navigate('finance-desk', 'SERVICES')}>{sw ? 'Idhinisha na utume Huduma' : 'Approve and send Services'}</button>
       </div>
     </section>
   );
