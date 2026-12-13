@@ -1,7 +1,8 @@
 services:
   db:
     restart: unless-stopped
-    image: postgres:15
+    # The same major version as the live database (PostgreSQL 18), so a backup restores either way.
+    image: postgres:18
     environment:
       POSTGRES_USER: hrh_user
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
@@ -9,7 +10,8 @@ services:
     # No published port: only the backend and worker reach the database, over the private Docker network.
     # For a database tool, use: docker compose exec db psql -U hrh_user -d hrh_db
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # PostgreSQL 18 keeps its data under /var/lib/postgresql/18/docker; the volume holds the whole folder.
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U hrh_user -d hrh_db"]
       interval: 5s
