@@ -57,3 +57,21 @@ td.num .cell-main, td.num .cell-sub, th.num .cell-sub { text-align: right; }
 .desk-step.is-now .desk-step-n { background: var(--primary); color: var(--primary-text); }
 .desk-step.is-done .desk-step-n { background: var(--success-soft, #dcfce7); color: var(--success, #15803d); }
 .desk-step.is-later { opacity: 0.72; }
+
+/* PRF dashboard: paid against requested, one bar per month or region on one scale. */
+.prf-charts { align-items: start; }
+.prf-bars h2 { margin: 0; }
+.prf-bar-row { display: grid; grid-template-columns: minmax(5.5rem, 8rem) minmax(0, 1fr); grid-template-areas: "label bar" ". value"; gap: .2rem .75rem; align-items: center; padding: .35rem 0; border-radius: 6px; }
+.prf-bar-row:hover { background: var(--surface-2); }
+.prf-bar-label { grid-area: label; font-size: .85rem; font-weight: 600; }
+.prf-bar-track { grid-area: bar; display: block; height: 12px; border-radius: 4px; background: var(--chart-grid, var(--surface-3)); overflow: hidden; }
+.prf-bar-fill { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+.prf-bar-value { grid-area: value; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.prf-bar-key { display: flex; align-items: center; gap: .4rem; margin: .25rem 0 0; flex-wrap: wrap; }
+.prf-key { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; }
+.prf-key-paid { background: var(--primary); }
+.prf-key-requested { background: var(--chart-grid, var(--surface-3)); margin-left: .6rem; }
+.prf-actions { display: flex; flex-direction: column; align-items: stretch; gap: .3rem; min-width: 8.5rem; }
+.prf-actions .btn { justify-content: center; white-space: nowrap; }
+.prf-table .cell-sub { display: block; }
+.prf-detail > td { background: var(--surface-2); }
