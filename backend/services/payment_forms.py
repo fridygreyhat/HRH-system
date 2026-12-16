@@ -17,7 +17,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.pdfgen.canvas import Canvas
-from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import services_finance_exports as services
 from .salary_timesheets import OTHER_ROW
@@ -86,13 +86,15 @@ def services_form(db, current, month, region_id=None, include_prf=False):
         if row[services.CLAIM_ID] in waiting:
             waiting[row[services.CLAIM_ID]] += Decimal(row[6])
     from ..models import Cadre, WorkLog
-    cadres = dict(db.query(PaymentClaim.id, Cadre.name).join(WorkLog, WorkLog.id == PaymentClaim.work_log_id)
-                  .join(Cadre, Cadre.id == WorkLog.cadre_id).filter(PaymentClaim.id.in_({row[services.CLAIM_ID] for row in report} or {-1})))
+    cadres = {cid: (code, name) for cid, code, name in db.query(PaymentClaim.id, Cadre.code, Cadre.name)
+              .join(WorkLog, WorkLog.id == PaymentClaim.work_log_id).join(Cadre, Cadre.id == WorkLog.cadre_id)
+              .filter(PaymentClaim.id.in_({row[services.CLAIM_ID] for row in report} or {-1}))}
     people = {}
     for (region, facility, name, service, worked, paid, amount, currency, mobile, claim_id, *_rest) in report:
         person = people.setdefault(claim_id, {"name": name, "region": region, "facility": facility, "services": [],
                                               "days": 0, "amount": Decimal(0), "currency": currency, "mobile": mobile,
-                                              "claim_id": claim_id, "cadre": cadres.get(claim_id, ""), "breakdown": []})
+                                              "claim_id": claim_id, "cadre": cadres.get(claim_id, ("", ""))[1],
+                                              "cadre_code": cadres.get(claim_id, ("", ""))[0], "breakdown": []})
         person["breakdown"].append({"service": service, "worked": worked, "paid": paid, "amount": str(amount)})
         if paid:  # a service only listed for its monthly shortfall was not paid
             person["services"].append(service)
@@ -103,8 +105,8 @@ def services_form(db, current, month, region_id=None, include_prf=False):
         "kind": "SERVICES", "month": month,
         "activity": f"Services payments - {month_text(month)}",
         "venue": joined(r["region"] for r in rows), "columns": SERVICES_COLUMNS,
-        "rows": [{"sn": i, "name": r["name"], "cadre": r["cadre"], "region": r["region"], "facility": r["facility"],
-                  "services": r["services"], "breakdown": r["breakdown"], "summary": services_summary(r["breakdown"]),
+        "rows": [{"sn": i, "name": r["name"], "cadre": r["cadre"], "cadre_code": r["cadre_code"], "region": r["region"],
+                  "facility": r["facility"], "services": r["services"], "breakdown": r["breakdown"], "summary": services_summary(r["breakdown"]),
                   "summary_lines": summary_lines(r["breakdown"]),
                   "days": r["days"], "subtotal": str(r["amount"]), "total": str(r["amount"]), "currency": r["currency"],
                   "mobile": r["mobile"] or "", "claim_id": r["claim_id"]} for i, r in enumerate(rows, start=1)],
@@ -122,18 +124,44 @@ def payroll_form(result):
         salary = None if OTHER_ROW in p["checks"] else p["monthly_salary"]
         rows.append({"name": p["provider_name"], "region": p["region_name"],
                      "facility": p["community_area_name"] if p["facility_name"] in ("—", "Not assigned") and p["community_area_name"] else p["facility_name"],
-                     "cadre": p["cadre_name"], "salary": salary, "days": p["days"],
+                     "cadre": p["cadre_name"], "cadre_code": p.get("cadre_code") or "", "salary": salary, "days": p["days"],
                      "subtotal": salary, "total": salary, "currency": "TZS",
                      "bank_name": p["bank_name"] or "", "bank_account_number": p["bank_account_number"] or "",
                      "bank_branch": p["bank_branch"] or "", "checks": p["checks"]})
     cadres = joined(r["cadre"] for r in rows)
     return {
-        "kind": "PAYROLL", "month": result["month"],
+        "kind": "PAYROLL", "month": result["month"], "organization_name": result["organization_name"],
         "activity": f"{cadres + ' ' if cadres else ''}Monthly salary payments - {result['organization_name']} - {month_text(result['month'])}",
         "venue": joined(r["region"] for r in rows), "columns": PAYROLL_COLUMNS,
         "rows": [{"sn": i, **r} for i, r in enumerate(rows, start=1)],
         "totals": _totals(rows, "total"),
     }
+
+
+# CHWs are paid an allowance and are listed apart; HCPs and Data Clerks share one list.
+CHW = "CHW"
+
+
+def parts(form):
+    """The form split for paying: CHWs on their own, then HCPs and Data Clerks (and any other cadre) together. Each
+    part is numbered from 1 with its own total. A form with people of only one kind stays as it is."""
+    groups = [[r for r in form["rows"] if r.get("cadre_code") == CHW], [r for r in form["rows"] if r.get("cadre_code") != CHW]]
+    if not all(groups):
+        return [form]
+    payroll = form["kind"] == "PAYROLL"
+    result = []
+    for rows, chw in zip(groups, (True, False)):
+        rows = [{**r, "sn": i} for i, r in enumerate(rows, start=1)]
+        cadres = joined(r["cadre"] for r in rows)
+        if payroll:
+            what = "CHW monthly allowance payments" if chw else f"{cadres + ' ' if cadres else ''}Monthly salary payments"
+            activity = f"{what} - {form.get('organization_name') or ''} - {month_text(form['month'])}".replace(" -  - ", " - ")
+        else:
+            activity = f"{'CHW' if chw else (cadres or 'Other')} services payments - {month_text(form['month'])}"
+        result.append({**form, "activity": activity, "venue": joined(r["region"] for r in rows), "rows": rows,
+                       "totals": _totals(rows, "total"), "part": "CHW" if chw else "OTHERS",
+                       "part_title": ("CHW allowance" if payroll else "CHW") if chw else "HCP and Data Clerk"})
+    return result
 
 
 def _totals(rows, key):
@@ -223,7 +251,15 @@ def pdf_file(form):
 
 
 def form_flowables(form, width):
-    """The payment form as PDF content of a given width: alone, or as the last pages after the staff timesheets."""
+    """The payment form as PDF content of a given width: alone, or as the last pages after the staff timesheets.
+    CHWs and the other cadres are separate forms, each on its own pages."""
+    story = []
+    for index, part in enumerate(parts(form)):
+        story += ([PageBreak()] if index else []) + _form_flowables(part, width)
+    return story
+
+
+def _form_flowables(form, width):
     payroll = form["kind"] == "PAYROLL"
     styles = getSampleStyleSheet()
     body = ParagraphStyle("form", parent=styles["BodyText"], fontSize=7.5, leading=9)
@@ -349,10 +385,18 @@ def xlsx_file(form):
 
 
 def workbook(form):
-    """The same form as a workbook: logos and title on top, the table, and a total under Total amount."""
+    """The same form as a workbook: logos and title on top, the table, and a total under Total amount. CHWs and the
+    other cadres (HCP and Data Clerk) are on separate sheets, each with its own total."""
     book = Workbook()
-    sheet = book.active
-    sheet.title = "Payment form"
+    split = parts(form)
+    for index, part in enumerate(split):
+        sheet = book.active if index == 0 else book.create_sheet()
+        sheet.title = part["part_title"][:31] if len(split) > 1 else "Payment form"
+        _form_sheet(book, sheet, part, f" ({part['part_title']})" if len(split) > 1 else "")
+    return book
+
+
+def _form_sheet(book, sheet, form, suffix):
     columns = form["columns"]
     last = len(columns)
     thin = Side(style="thin", color="000000")
@@ -430,14 +474,13 @@ def workbook(form):
     sheet.print_title_rows = f"{first}:{first}"
     groups = facility_groups(form["rows"])
     if len(groups) > 1:
-        _facility_sheet(book, form, groups)
-    return book
+        _facility_sheet(book, form, groups, suffix)
 
 
-def _facility_sheet(book, form, groups):
+def _facility_sheet(book, form, groups, suffix=""):
     """Second sheet: each facility's people, days and amount, adding up to the form's total. The first sheet stays
     one row per person, so it can be sorted and filtered."""
-    sheet = book.create_sheet("By facility")
+    sheet = book.create_sheet(f"By facility{suffix}"[:31])
     bold = Font(bold=True)
     box = Border(*(Side(style="thin"),) * 4)
     sheet.append([form["activity"]])

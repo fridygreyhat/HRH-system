@@ -528,14 +528,17 @@ def test_a_cso_with_no_region_scope_sees_pay_periods_of_its_linked_regions(api, 
 
 
 def test_cadres_outside_the_cso_users_scope_are_left_out(api, db, v22, setup):
-    from backend.models import UserReviewCadre
+    """An officer registered with some cadres receives only those (no cadres at all means every cadre: see below)."""
+    from backend.models import Cadre, UserReviewCadre
     user = db.query(User).filter_by(username="csofin1").one()
     grants = [row.cadre_id for row in db.query(UserReviewCadre).filter_by(user_id=user.id)]
     db.query(UserReviewCadre).filter_by(user_id=user.id).delete()
+    db.add(UserReviewCadre(user_id=user.id, cadre_id=db.query(Cadre.id).filter_by(code="CHW").scalar()))  # the provider is a Data Clerk
     db.commit()
     try:
         assert api.get(setup["summary"], "csofin1")["totals"]["providers"] == 0
     finally:
+        db.query(UserReviewCadre).filter_by(user_id=user.id).delete()
         db.add_all(UserReviewCadre(user_id=user.id, cadre_id=cadre) for cadre in grants)
         db.commit()
 
@@ -579,3 +582,22 @@ def test_downloading_creates_no_claim_or_payment(api, db, v22, setup):
 @pytest.mark.parametrize("value,text", [("8", "8"), ("8.5", "8 h 30 min"), ("0.25", "0 h 15 min"), ("7.999999", "8")])
 def test_hours_are_shown_as_hours_and_minutes(value, text):
     assert hours_text(value) == text
+
+
+def test_a_cso_finance_officer_without_cadres_still_receives_the_signed_payroll(api, db, v22, setup):
+    """A new CSO Finance account is registered with its CSO only (no cadres): it must still receive everyone it pays."""
+    from backend.models import User, UserReviewCadre
+    officer = db.query(User).filter_by(username="csofin1").one()
+    saved = [row.cadre_id for row in db.query(UserReviewCadre).filter_by(user_id=officer.id)]
+    db.query(UserReviewCadre).filter_by(user_id=officer.id).delete()
+    db.commit()
+    try:
+        summary = api.get(setup["summary"], "csofin1")
+        assert setup["staff_id"] in [p["staff_id"] for p in summary["providers"]]
+        assert api.client.get(setup["export"] + "&format=csv", headers=bearer(api, "csofin1")).status_code == 200
+        report = api.get(f"/finance/monthly-report?month={setup['month']}&work_type=PAYROLL", "csofin1")
+        assert report["state"] == "APPROVED" and report["report"]["providers"]
+    finally:
+        for cadre_id in saved:
+            db.add(UserReviewCadre(user_id=officer.id, cadre_id=cadre_id))
+        db.commit()

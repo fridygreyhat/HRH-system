@@ -69,7 +69,7 @@ export function ProviderPeriodRecords({ period, onClose }: { period: PayPeriod; 
                     <td>
                       {provider.work_logs.map((log) => (
                         <div key={log.id} className="row period-record-type">
-                          <WorkTypeChip type={log.work_type} />
+                          <WorkTypeChip type={log.work_type} cadre={provider.cadre_code} />
                           <StatusBadge kind="log" status={log.status} bare />
                         </div>
                       ))}

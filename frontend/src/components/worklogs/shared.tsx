@@ -122,7 +122,8 @@ export function EntriesView({ log, lang, flags = [] }: { log: WorkLogDetail; lan
                 )}
                 <td className={`num${isFlagged(flags, e.entry_date, 'hours') ? ' flagged' : ''}`}>{workHours(e.hours_worked)}</td>
                 <td>
-                  <strong>{activityFor(e.activity_key)?.[lang === 'sw' ? 'label_sw' : 'label_en'] || '—'}</strong>
+                  <strong>{e.leave_type ? (e.leave_type === 'SICK' ? (sw ? 'Likizo ya ugonjwa' : 'Sick leave') : (sw ? 'Likizo ya uzazi' : 'Maternity leave'))
+                    : activityFor(e.activity_key)?.[lang === 'sw' ? 'label_sw' : 'label_en'] || '—'}</strong>
                   {(e.activity_snapshot?.additional_services || []).map(service => <div key={service.activity.key} className="small">
                     <strong>+ {service.activity[lang === 'sw' ? 'label_sw' : 'label_en']}</strong>
                     {Object.entries(service.measures).map(([key, value]) => <div key={key}>{log.cadre.fields.find(field => field.key === key)?.[lang === 'sw' ? 'label_sw' : 'label_en'] || key}: {typeof value === 'boolean' ? yesNo(value) : value}</div>)}

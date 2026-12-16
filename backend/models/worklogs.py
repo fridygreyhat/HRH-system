@@ -91,7 +91,9 @@ class WorkLogEntry(Base):
     __table_args__ = (
         Index("ix_work_log_entries_month_reporting", "entry_date", "work_log_id"),
         UniqueConstraint("work_log_id", "entry_date"),
-        CheckConstraint("hours_worked > 0 AND hours_worked <= 24", name="hours"),
+        # A leave day (sick or maternity) is on the timesheet with no hours worked.
+        CheckConstraint("(hours_worked > 0 OR leave_type IS NOT NULL) AND hours_worked >= 0 AND hours_worked <= 24", name="hours"),
+        CheckConstraint("leave_type IS NULL OR leave_type IN ('SICK', 'MATERNITY')", name="leave_type"),
     )
     id = Column(Integer, primary_key=True)
     work_log_id = Column(Integer, ForeignKey("work_logs.id", ondelete="CASCADE"), nullable=False, index=True)
@@ -102,6 +104,8 @@ class WorkLogEntry(Base):
     start_time = Column(Time)
     end_time = Column(Time)
     hours_worked = Column(Numeric(10, 6), nullable=False)
+    # SICK or MATERNITY: the day is leave, not work (no hours, activity or location).
+    leave_type = Column(String(20))
     evidence_text = Column(Text, nullable=False)
     comment = Column(Text)
     gps_lat = Column(Numeric(10, 8))

@@ -233,21 +233,34 @@ def list_imports(db: Session = Depends(get_db), current: CurrentUser = Depends(r
 
 @router.post("/import", status_code=201)
 def import_roster(
+    response: Response,
     file: UploadFile = File(...),
     enrollment_source: str = Form("ROSTER_IMPORT"),
+    create_accounts: bool = Form(False),
     db: Session = Depends(get_db),
     current: CurrentUser = Depends(require_roles(*ADMINS)),
 ):
     if enrollment_source not in ("ROSTER_IMPORT", "ENGAGEMENT_LIST"):
         raise HTTPException(status_code=422, detail="enrollment_source must be ROSTER_IMPORT or ENGAGEMENT_LIST")
+    if create_accounts and not (current.unrestricted or SYSTEM_ADMIN in current.roles):
+        raise HTTPException(status_code=403, detail="Only a system administrator can create sign-in accounts. Import without that option.")
     allowed = None if CENTRAL_ADMIN in current.roles else current.scope_values("region_id")
     if (file.filename or "").lower().endswith(".xlsx"):
         content = roster_template.xlsx_to_csv(read_upload_bytes(file))
     else:
         content = read_csv_upload(file)
-    result = reg.import_roster(db, current, file.filename or "roster.csv", content, enrollment_source, allowed)
+    result = reg.import_roster(db, current, file.filename or "roster.csv", content, enrollment_source, allowed, create_accounts)
+    accounts = result.accounts
     db.commit()
-    return to_dict(result)
+    out = to_dict(result)
+    if create_accounts:
+        from ...services import roster_accounts
+        # The temporary passwords are in this response only, so it must not be cached anywhere.
+        response.headers["Cache-Control"] = "no-store"
+        out["accounts"] = accounts
+        out["accounts_file"] = roster_accounts.workbook(accounts, result.filename) if accounts else None
+        out["accounts_filename"] = f"hrh-accounts-import-{result.id}.xlsx"
+    return out
 
 
 @router.get("/import-template")

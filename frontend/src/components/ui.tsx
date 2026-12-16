@@ -469,10 +469,10 @@ export function KpiStrip({ items, label: aria }: { items: Kpi[]; label?: string 
   );
 }
 
-/** Payroll, Services or Legacy as a small coloured chip, in the reader's language. */
-export function WorkTypeChip({ type }: { type: string | null | undefined }) {
+/** Payroll, Services or Legacy as a small coloured chip, in the reader's language. A CHW's Payroll reads Allowance. */
+export function WorkTypeChip({ type, cadre }: { type: string | null | undefined; cadre?: string | null }) {
   if (!type) return <span className="muted">—</span>;
-  return <span className={`chip chip-${type.toLowerCase()}`}>{workTypeName(type, pageLang())}</span>;
+  return <span className={`chip chip-${type.toLowerCase()}`}>{workTypeName(type, pageLang(), cadre)}</span>;
 }
 
 /** A person in a table: initials, name, and a quiet second line such as the facility. */

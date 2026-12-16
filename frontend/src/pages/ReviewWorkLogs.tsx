@@ -51,7 +51,7 @@ function LogTable({ rows, queue, sw, onOpen }: { rows: WorkLogSummary[]; queue: 
                 <td>{cadreName(l.cadre_code, lang)}</td>
                 <td className="nowrap">{l.region_name || '—'}</td>
                 <td className="nowrap">{l.period_label}</td>
-                <td><WorkTypeChip type={l.work_type} /></td>
+                <td><WorkTypeChip type={l.work_type} cadre={l.cadre_code} /></td>
                 <td>
                   <StatusBadge kind="log" status={l.status} bare />
                 </td>

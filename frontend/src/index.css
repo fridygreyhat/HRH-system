@@ -1624,3 +1624,9 @@ details[open].card > summary::before, details[open].folded > summary::before { t
 
 /* Money must never be cut off: a long tile value wraps in a smaller size. */
 .kpi-value.is-long { font-size: 1.15rem; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+
+/* Sick (SL) and maternity (ML) leave days on the Payroll and CHW allowance calendar. */
+.day.is-leave { background: var(--info-bg, #e8f0fe); color: var(--info-fg, #1d4ed8); border-color: var(--info-fg, #1d4ed8); }
+.day.is-leave .day-meta { font-weight: 700; }
+.legend .lg-leave::before { background: var(--info-bg, #e8f0fe); border: 1px solid var(--info-fg, #1d4ed8); }
+.chip-leave { background: var(--info-bg, #e8f0fe); color: var(--info-fg, #1d4ed8); }

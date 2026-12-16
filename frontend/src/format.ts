@@ -335,8 +335,15 @@ export const WORK_TYPE_NAMES: Record<string, { en: string; sw: string }> = {
   SERVICES: { en: 'Services', sw: 'Huduma' },
   LEGACY: { en: 'Legacy', sw: 'Ya zamani' },
 };
-export const workTypeName = (type: string | null | undefined, lang?: string): string =>
-  !type ? '—' : WORK_TYPE_NAMES[type] ? WORK_TYPE_NAMES[type][lang === 'sw' ? 'sw' : 'en'] : humanize(type);
+/** A CHW's monthly timesheet is an allowance (stipend, transport, communication), not a salary. */
+export const CHW_ALLOWANCE_NAME = { en: 'Allowance', sw: 'Posho' };
+export const workTypeName = (type: string | null | undefined, lang?: string, cadre?: string | null): string =>
+  !type ? '—'
+    : type === 'PAYROLL' && cadre === 'CHW' ? CHW_ALLOWANCE_NAME[lang === 'sw' ? 'sw' : 'en']
+      : WORK_TYPE_NAMES[type] ? WORK_TYPE_NAMES[type][lang === 'sw' ? 'sw' : 'en'] : humanize(type);
+/** "Payroll timesheet", or for a CHW "Allowance timesheet". */
+export const payrollTimesheetName = (cadre: string | null | undefined, sw: boolean): string =>
+  cadre === 'CHW' ? (sw ? 'Jedwali la posho' : 'Allowance timesheet') : (sw ? 'Jedwali la mshahara' : 'Payroll timesheet');
 
 /** Two letters for an avatar: "Janeth Mandepu" -> "JM". */
 export const initialsOf = (name: string | null | undefined): string =>

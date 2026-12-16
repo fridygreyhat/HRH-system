@@ -111,7 +111,7 @@ def signed(db, current, organization, month, region_id=None, setting=None):
     allowed = reports.cso_regions(db, current)
     if region_id and region_id not in allowed:
         raise HTTPException(403, "This region is outside your assigned scope.")
-    cadres = {c.code for c in db.query(Cadre).filter(Cadre.id.in_(current.review_cadres))}
+    cadres = {c.code for c in db.query(Cadre).filter(Cadre.id.in_(reports.cso_cadre_ids(db, current)))}
     names = {r.id: r.name for r in db.query(Region).filter(Region.id.in_(allowed))}
     regions, rows = [], []
     for region in sorted(allowed, key=lambda value: names[value]):
@@ -216,18 +216,23 @@ def csv_file(result):
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(["Month", "CSO", "Region", "Staff ID", "Provider", "Cadre", "Work setting", "Facility", "Community area", "Salary scale",
-                     "Days worked", "Days signed by provider", "Total hours", "Monthly salary (TZS)",
+                     "Days worked", "Days signed by provider", "Total hours", "Sick leave days", "Maternity leave days",
+                     "Monthly salary (TZS)",
                      *[f"{name} (TZS)" for _, name in CHW_PARTS],
                      "Bank name", "Bank account number", "Bank branch", "Payment check",
                      "Regional Finance sign-off", "Signed on", "Public holidays"]
                     + [f"Day {day.day}" for day in dates])
     for provider in result["providers"]:
-        hours = {day["date"]: hours_text(day["hours"]) for day in provider.get("attendance", [])}
+        attendance = provider.get("attendance", [])
+        hours = {day["date"]: LEAVE_SHORT.get(day.get("leave"), "L") if day.get("leave") else hours_text(day["hours"])
+                 for day in attendance}
+        leave = [day.get("leave") for day in attendance if day.get("leave")]
         writer.writerow([_cell(value) for value in [
             result["month"], result["organization_name"], provider["region_name"], provider["staff_id"],
             provider["provider_name"], provider["cadre_name"], provider["work_setting"], provider["facility_name"],
             provider["community_area_name"], provider.get("salary_scale"),
-            provider["days"], provider["days_signed"], hours_text(provider["hours"]), provider["monthly_salary"],
+            provider["days"], provider["days_signed"], hours_text(provider["hours"]), leave.count("SICK"), leave.count("MATERNITY"),
+            provider["monthly_salary"],
             *part_amounts(provider),
             provider["bank_name"], provider["bank_account_number"], provider["bank_branch"], "; ".join(provider["checks"]),
             provider["approved_by_name"], provider["approved_at"], holiday_text(result["holidays"]),
@@ -275,8 +280,14 @@ GRID = TableStyle([("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#8a9a96")),
 # The coloured band that tells the two kinds of timesheet apart, as on the screens (indigo Payroll, teal Services).
 KINDS = {
     "PAYROLL": ("#4b4fa6", "PAYROLL TIMESHEET · JEDWALI LA MSHAHARA", "Monthly salary, paid by the CSO to the bank"),
+    # A CHW's monthly timesheet is an allowance (stipend, transport and communication), not a salary.
+    "ALLOWANCE": ("#4b4fa6", "ALLOWANCE TIMESHEET · JEDWALI LA POSHO", "Monthly CHW allowance, paid by the CSO to the bank"),
     "SERVICES": ("#0f6b73", "SERVICES TIMESHEET · JEDWALI LA HUDUMA", "Paid per service day by FHI360 Central Finance to the mobile wallet"),
 }
+
+
+LEAVE_SHORT = {"SICK": "SL", "MATERNITY": "ML"}
+LEAVE_NAMES = {"SICK": "Likizo ya ugonjwa / Sick leave", "MATERNITY": "Likizo ya uzazi / Maternity leave"}
 
 
 def timesheet_page(provider, month, holidays, details, footer, heading=None, kind=None, services=None, times=True,
@@ -299,7 +310,10 @@ def timesheet_page(provider, month, holidays, details, footer, heading=None, kin
     title = month_title(month)
     dates = month_dates(month)
     holiday_dates = {row["date"] for row in holidays}
-    days = {day["date"]: day for day in provider.get("attendance", [])}
+    everything = {day["date"]: day for day in provider.get("attendance", [])}
+    # Sick (SL) and maternity (ML) leave days have their own row; the hours and days rows are work only.
+    leave = {date: day["leave"] for date, day in everything.items() if day.get("leave")}
+    days = {date: day for date, day in everything.items() if date not in leave}
     story = []
     if kind in KINDS:
         color, label, who = KINDS[kind]
@@ -329,6 +343,9 @@ def timesheet_page(provider, month, holidays, details, footer, heading=None, kin
         line("Masaa", "Hours worked", by_day(lambda day: hours_text(day["hours"])), hours_text(provider["hours"])),
         line("Siku za kazi", "Days worked", [Paragraph('<font name="ZapfDingbats">\u2713</font>', tiny)
                                              if d.isoformat() in days else "" for d in dates], str(provider["days"])),
+        *([line("Likizo", "Leave (SL sick, ML maternity)",
+                [cell(LEAVE_SHORT.get(leave[d.isoformat()], "L")) if d.isoformat() in leave else "" for d in dates], str(len(leave)))]
+          if leave else []),
         *([line("Sikukuu", "Public holiday", [cell("S") if d.isoformat() in holiday_dates else "" for d in dates], str(len(holiday_dates)))]
           if holiday_dates else []),
     ], colWidths=[76] + [(786 - 76 - 34) / len(dates)] * len(dates) + [34], hAlign="LEFT")
@@ -351,6 +368,10 @@ def timesheet_page(provider, month, holidays, details, footer, heading=None, kin
                            colWidths=[420, 90], hAlign="LEFT", repeatRows=1)
         activities.setStyle(GRID)
         story += [p("Shughuli zote za mwezi / All activities this month (month totals)", styles["Heading4"]), activities, Spacer(1, 8)]
+    if leave:
+        counts = {key: sum(1 for kind in leave.values() if kind == key) for key in LEAVE_SHORT}
+        story.append(p("Likizo / Leave: " + "; ".join(f"{LEAVE_NAMES[key]} {count}" for key, count in counts.items() if count)
+                       + (" days" if len(leave) != 1 else " day")))
     if holiday_dates:
         story.append(p("Sikukuu / Public holidays: " + "; ".join(f"{row['date']} {row['name_sw']} / {row['name_en']}" for row in holidays)))
     if not days:
@@ -388,7 +409,8 @@ def pdf_file(result):
              *[p(f"{row['name']}: {row['providers']} {'provider' if row['providers'] == 1 else 'providers'}, {amount_text(row['salary'])}")
                for row in result["settings"]],
              p(NOT_PAYMENT),
-             p("Contents: one timesheet page per provider, then the payment form (summary of all staff to pay) as the last pages.")]
+             p("Contents: one timesheet page per provider (CHW allowance first, then HCP and Data Clerk salary), "
+               "then the payment forms: CHWs on their own, HCPs and Data Clerks together.")]
     if result["work_setting"]:
         story.insert(2, p(f"{result['work_setting']} providers only"))
     missing = [r["name"] for r in result["regions"] if r["included"] and not r["signed"]]
@@ -398,21 +420,23 @@ def pdf_file(result):
                        ("Not signed by provider", "not_signed")):
         if result[key]:
             story.append(p(f"{label}: " + ", ".join(result[key])))
-    for provider in result["providers"]:
+    # CHW allowance pages first, then the HCP and Data Clerk salary pages, in the order of the payment forms.
+    for provider in sorted(result["providers"], key=lambda row: row.get("cadre_code") != "CHW"):
+        chw = provider.get("cadre_code") == "CHW"
         salary = salary_text(provider)
         details = [
             (("Mkoa", "Region"), provider["region_name"]), (("Kituo", "Facility"), provider["facility_name"]),
             (("Eneo la jamii", "Community area"), provider["community_area_name"]), (("Mahali pa kazi", "Work setting"), provider["work_setting"]),
             (("Jina", "Name"), provider["provider_name"]), (("Kada", "Cadre"), provider["cadre_name"]),
             (("Ngazi ya mshahara", "Salary scale"), provider["salary_scale"]), (("Namba", "Staff ID"), provider["staff_id"]),
-            (("Mshahara", "Monthly salary"), salary),
+            (("Posho", "Monthly allowance") if chw else ("Mshahara", "Monthly salary"), salary),
             (("Benki", "Bank"), " | ".join(str(provider[key] or "Missing") for key in ("bank_name", "bank_account_number", "bank_branch"))),
         ]
         footer = [f"Days signed by provider: {provider['days_signed']}. {NOT_PAYMENT}"]
         approvals = provider.get("approvals") or [{"sw": "Fedha ya Mkoa", "en": "Regional Finance",
                                                    "name": provider["approved_by_name"], "at": provider["approved_at"]}]
         # Payroll records hours only: no start and end times, and no activity totals on the timesheet page.
-        story += [PageBreak(), *timesheet_page(provider, result["month"], result["holidays"], details, footer, kind="PAYROLL",
+        story += [PageBreak(), *timesheet_page(provider, result["month"], result["holidays"], details, footer, kind="ALLOWANCE" if chw else "PAYROLL",
                                                   times=not result.get("hours_only"), activities=not result.get("hours_only"),
                                                   approvals=approvals)]
     form = payment_forms.payroll_form(result)

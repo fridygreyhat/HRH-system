@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from ..core.serialize import spreadsheet_safe
 from ..models import Cadre, CommunityArea, District, Facility, Organization, Region, Section, Ward
+from .roster_accounts import ACCOUNT_ROLE_CHOICES
 from .staff_registry import ROSTER_COLUMNS, ROSTER_REQUIRED
 
 ROSTER_SHEET = "Roster"
@@ -48,6 +49,9 @@ GUIDE = {  # column: (what to enter, example)
     "section": ("Section code, for cadres that work in a facility section.", ""),
     "organization": ("The CSO that engages and pays this person, spelled as in Accepted values.", ""),
     "start_date": ("Start date as YYYY-MM-DD (year-month-day).", "2026-09-26"),
+    "account_roles": ("Only for a facility's in-charge, when the import also creates sign-in accounts: CTC_IN_CHARGE, "
+                      "FACILITY_IN_CHARGE, or both. They then approve timesheets at their own facility as well as "
+                      "recording their own. Leave blank for everyone else.", "CTC_IN_CHARGE"),
 }
 
 
@@ -117,6 +121,7 @@ def build_template(db: Session, region_ids: Optional[set[int]]) -> bytes:
         "region": [r.name for r in regions],
         "section": [s.code for s in sections],
         "organization": [o.name for o in orgs],
+        "account_roles": ACCOUNT_ROLE_CHOICES,
     }
     for list_index, (column, values) in enumerate(choices.items(), start=1):
         letter = get_column_letter(list_index)
@@ -142,6 +147,8 @@ def build_template(db: Session, region_ids: Optional[set[int]]) -> bytes:
         "Choose cadre, region, section and organization from the dropdowns. Place names must match Accepted values.",
         "Upload this file under Staff > Import an approved roster, choosing Roster import or Engagement list.",
         "Each row is checked on its own: rows with a problem are listed by line number and the rest are imported.",
+        "A system administrator can tick 'Also create a sign-in account' to give each new person a login; "
+        "account_roles then makes a facility's in-charge an approver there.",
     ):
         guide.append([line])
     guide.append([])
@@ -156,7 +163,7 @@ def build_template(db: Session, region_ids: Optional[set[int]]) -> bytes:
     guide.column_dimensions["B"].width = 10
     guide.column_dimensions["C"].width = 90
     guide.column_dimensions["D"].width = 14
-    for row in guide.iter_rows(min_row=9):
+    for row in guide.iter_rows(min_row=10):
         row[2].alignment = Alignment(wrap_text=True, vertical="top")
 
     accepted = wb.create_sheet("Accepted values")
@@ -176,6 +183,8 @@ def build_template(db: Session, region_ids: Optional[set[int]]) -> bytes:
         accepted.append(["section", s.code, s.name, "", ""])
     for o in orgs:
         accepted.append(["organization", o.name, "", "", ""])
+    for choice in ACCOUNT_ROLE_CHOICES:
+        accepted.append(["account_roles", choice, "with a sign-in account", "", "needs the facility on the row"])
     for row in places:
         accepted.append(list(row))
     for row in accepted.iter_rows(min_row=2):

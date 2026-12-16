@@ -247,6 +247,8 @@ export interface WorkLogEntry {
   start_time: string | null;
   end_time: string | null;
   hours_worked: number;
+  /** SICK or MATERNITY: a leave day, with no hours worked. */
+  leave_type?: 'SICK' | 'MATERNITY' | null;
   evidence_text: string;
   comment: string | null;
   gps_lat?: number | null;
@@ -312,7 +314,7 @@ export interface WorkLogDetail extends WorkLogSummary {
   assignment: Assignment | null;
   period: PayPeriod;
   entries: WorkLogEntry[];
-  totals: { days: number; hours: number; measures: Record<string, number> };
+  totals: { days: number; hours: number; measures: Record<string, number>; leave_days?: Record<string, number> };
   review_summary: {
     metrics: Record<string, string>;
     months: { month: string; days: number; hours: string; metrics: Record<string, string> }[];
@@ -827,6 +829,21 @@ export interface RosterImport {
   error_count: number;
   errors: { line: number; error: string }[] | null;
   created_at: string;
+  /** Only in the response of an import that created sign-in accounts: shown once, never stored. */
+  accounts?: RosterAccount[];
+  /** The same accounts as an Excel workbook, base64. */
+  accounts_file?: string | null;
+  accounts_filename?: string;
+}
+
+export interface RosterAccount {
+  line: number;
+  staff_id: number;
+  name: string;
+  phone: string;
+  username: string;
+  temporary_password: string;
+  roles: string[];
 }
 
 // ---- Admin -----------------------------------------------------------------------------

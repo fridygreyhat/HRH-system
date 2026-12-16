@@ -61,8 +61,8 @@ export function MyWorkLogs() {
 
   const hasExisting = Boolean(resolution.existing);
   const disableStart = busy || loadingStartData || Boolean(startDataError) || !me?.staff || (!hasExisting && !resolution.period);
-  const typeTitle = workType === 'SERVICES' ? 'Services' : 'Payroll';
-  const typeName = workTypeName(workType, sw ? 'sw' : 'en');
+  const typeTitle = workType === 'SERVICES' ? 'Services' : isChw ? 'Allowance' : 'Payroll';
+  const typeName = workTypeName(workType, sw ? 'sw' : 'en', me?.cadre?.code);
   const typeDescription = workType === 'SERVICES'
     ? (sw ? 'Rekodi huduma kwa tarehe ulizofanya kazi.' : 'Record services on the dates you worked.')
     : (sw ? 'Jaza jedwali lako kwa kila tarehe uliyofanya kazi.' : 'Fill your timesheet for each date you worked.');
@@ -107,7 +107,7 @@ export function MyWorkLogs() {
               aria-label={isHcp ? 'Timesheet / activity type' : 'Work type'}
             >
               <option value="SERVICES">{workTypeName('SERVICES', sw ? 'sw' : 'en')}</option>
-              {!servicesOnly && <option value="PAYROLL">{workTypeName('PAYROLL', sw ? 'sw' : 'en')}</option>}
+              {!servicesOnly && <option value="PAYROLL">{workTypeName('PAYROLL', sw ? 'sw' : 'en', me?.cadre?.code)}</option>}
             </select>
           </Field>
           <Field label={sw ? 'Mwezi wa kazi' : 'Work month'} hint={`${payMonthDates(workMonth)}. ${sw ? 'Wasilisha tarehe 25.' : 'Submit on the 25th.'}`}>
@@ -205,7 +205,7 @@ export function MyWorkLogs() {
                         <span className="log-card-month">{month}</span>
                         <span className="cell-sub">{l.work_type === 'PAYROLL' && isHcp ? (sw ? 'Daftari la kila siku' : 'Daily timesheet') : `#${l.id}`}</span>
                       </span>
-                      <WorkTypeChip type={l.work_type} />
+                      <WorkTypeChip type={l.work_type} cadre={l.cadre_code} />
                     </span>
                     <span className="log-card-status"><StatusBadge kind="log" status={l.status} bare /></span>
                     <MiniStepper status={l.status} />

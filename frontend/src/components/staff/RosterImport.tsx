@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { api, saveBlob } from '../../api';
+import { useAuth } from '../../AuthContext';
 import { useAction, useApi } from '../../hooks';
 import { dateTime, humanize, num } from '../../format';
-import { RosterImport as RosterImportRow } from '../../types';
+import { RosterAccount, RosterImport as RosterImportRow } from '../../types';
 import { Alert, AsyncState, Field, Section } from '../ui';
 import { RowErrors } from '../budgets/TrackerSync';
 
@@ -11,8 +12,67 @@ interface Template {
   required: string[];
 }
 
+/** The accounts workbook comes inside the import response (its passwords are never stored), so it is saved from there. */
+export function saveAccountsFile(base64: string, filename: string): void {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  saveBlob({ blob: new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename });
+}
+
+function CreatedAccounts({ result }: { result: RosterImportRow }) {
+  const accounts: RosterAccount[] = result.accounts || [];
+  if (!accounts.length) {
+    return <Alert kind="info">No new sign-in accounts were needed: everyone in this file who was imported already has one.</Alert>;
+  }
+  return (
+    <div className="stack">
+      <Alert kind="warn">
+        {num(accounts.length)} sign-in account{accounts.length === 1 ? '' : 's'} created. The temporary passwords are shown only now: download
+        the list before you leave this page, and give each person their own username and password privately. They choose a new password the
+        first time they sign in.
+      </Alert>
+      {result.accounts_file && (
+        <div className="row">
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => saveAccountsFile(result.accounts_file as string, result.accounts_filename || 'hrh-accounts.xlsx')}>
+            Download the accounts (Excel)
+          </button>
+        </div>
+      )}
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th className="num">Line</th>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Temporary password</th>
+              <th>Roles</th>
+            </tr>
+          </thead>
+          <tbody>
+            {accounts.map((a) => (
+              <tr key={a.staff_id}>
+                <td className="num">{a.line}</td>
+                <td>
+                  <span className="cell-main">{a.name}</span>
+                  <span className="cell-sub">{a.phone}</span>
+                </td>
+                <td><code>{a.username}</code></td>
+                <td><code>{a.temporary_password}</code></td>
+                <td>{a.roles.join(', ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 /** Registry tab remounts (and refetches) when the user switches back, so no refresh callback is needed. */
 export function RosterImport() {
+  const { hasRole } = useAuth();
+  const canCreateAccounts = hasRole('SYSTEM_ADMIN', 'SUPER_ADMIN');
+  const [createAccounts, setCreateAccounts] = useState(false);
   const template = useApi<Template>('/staff/import-template');
   const history = useApi<RosterImportRow[]>('/staff/imports');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -29,6 +89,7 @@ export function RosterImport() {
     const form = new FormData();
     form.append('file', file);
     form.append('enrollment_source', source);
+    if (canCreateAccounts && createAccounts) form.append('create_accounts', 'true');
     setResult(null);
     const res = await run(() => api.upload<RosterImportRow>('/staff/import', form));
     if (res) {
@@ -89,6 +150,18 @@ export function RosterImport() {
               </select>
             </Field>
           </div>
+          {canCreateAccounts && (
+            <div>
+              <label>
+                <input type="checkbox" checked={createAccounts} onChange={(e) => setCreateAccounts(e.target.checked)} />
+                {' '}Also create a sign-in account for each person who has none
+              </label>
+              <p className="muted small">
+                Username like amina.mwakyusa and a temporary password, shown once with an Excel download. The account_roles column makes a
+                facility's in-charge an approver there.
+              </p>
+            </div>
+          )}
           <Alert>{error}</Alert>
           <div className="row">
             <button className="btn btn-primary" disabled={busy || !file}>
@@ -106,6 +179,7 @@ export function RosterImport() {
               .
             </Alert>
             {(result.errors || []).length > 0 && <RowErrors errors={result.errors || []} />}
+            {result.accounts && <CreatedAccounts result={result} />}
           </div>
         )}
       </Section>

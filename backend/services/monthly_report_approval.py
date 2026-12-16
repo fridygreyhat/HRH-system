@@ -23,6 +23,12 @@ def cso_only(current):
     return not current.unrestricted and current.has_any(CSO_FINANCE) and not current.has_any(REGIONAL_FINANCE, FHI360_FINANCE)
 
 
+def cso_cadre_ids(db, current) -> set[int]:
+    """The cadres a CSO Finance officer receives. A CSO pays every person it engages, so an officer registered without
+    cadres receives them all; one registered with cadres keeps that limit."""
+    return set(current.review_cadres) or {row[0] for row in db.query(Cadre.id)}
+
+
 def cso_regions(db, current):
     organizations = current.scope_values("organization_id")
     assigned = {row[0] for row in db.query(CSORegionAssignment.region_id).filter(
@@ -250,7 +256,7 @@ def _view(db, current, month, region_id, work_type):
     row = latest(db, month, region_id, work_type) if region_id else None
     if cso_only(current):
         region_ids = {region_id} if region_id else allowed
-        codes = {c.code for c in db.query(Cadre).filter(Cadre.id.in_(current.review_cadres))}
+        codes = {c.code for c in db.query(Cadre).filter(Cadre.id.in_(cso_cadre_ids(db, current)))}
         published, approvals = [], []
         for region in sorted(region_ids):
             approved = latest(db, month, region, work_type)
@@ -354,7 +360,7 @@ def cso_payroll_status(db, current, today=None):
             .join(WorkLogEntry, WorkLogEntry.work_log_id == WorkLog.id)
             .filter(WorkLog.work_type == "PAYROLL", WorkLog.status.in_(RM_AUTHORIZED_STATUSES),
                     StaffAssignment.organization_id.in_(organizations), StaffAssignment.region_id.in_(regions),
-                    WorkLog.cadre_id.in_(current.review_cadres or {-1}),
+                    WorkLog.cadre_id.in_(cso_cadre_ids(db, current)),
                     WorkLogEntry.entry_date >= start, WorkLogEntry.entry_date <= end)
             .group_by(StaffAssignment.region_id, pay_month))
     approved = {(region, month): count for region, month, count in rows if month in months}
@@ -368,7 +374,7 @@ def cso_payroll_status(db, current, today=None):
             if any(str(org) in newest.snapshot["organizations"] for org in organizations):
                 approved[(region, month)] = 0
     names = {r.id: r.name for r in db.query(Region).filter(Region.id.in_(regions))}
-    codes = {c.code for c in db.query(Cadre).filter(Cadre.id.in_(current.review_cadres))}
+    codes = {c.code for c in db.query(Cadre).filter(Cadre.id.in_(cso_cadre_ids(db, current)))}
     items = []
     for (region, month), count in approved.items():
         row = latest(db, month, region, "PAYROLL")

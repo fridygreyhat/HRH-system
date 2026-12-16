@@ -498,6 +498,9 @@ def upsert_entry(log_id: int, entry_date: date, body: EntryIn, db: Session = Dep
     if entry_date > local_today():
         raise HTTPException(status_code=422, detail=f"{entry_date} is in the future")
     entry = db.query(WorkLogEntry).filter(WorkLogEntry.work_log_id == log.id, WorkLogEntry.entry_date == entry_date).first()
+    if entry and entry.leave_type:
+        from ...services.leave import LEAVE_TYPES
+        raise HTTPException(409, f"{entry_date} is recorded as {LEAVE_TYPES[entry.leave_type]['en'].lower()}. Remove the leave day first to record work on it.")
     activity = resolve_activity(db, log, body.activity_key, entry_date, entry)
     from ...services.daily_services import validate_additional
     additional = validate_additional(db, log, entry_date, body.activity_key, body.additional_services, entry)
@@ -644,6 +647,32 @@ def upsert_entry(log_id: int, entry_date: date, body: EntryIn, db: Session = Dep
     wf.audit(db, current, log, "edit_entry", PROVIDER, log.status,
              details={"before": before, "after": after,
                       **({"backdate_access_id": late_access.id} if late_access else {})})
+    db.commit()
+    return _detail(db, current, log)
+
+
+class LeaveIn(BaseModel):
+    leave_type: str = Field(min_length=1, max_length=20)
+    start_date: date
+    end_date: date
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+@router.post("/{log_id}/leave")
+def record_leave(log_id: int, body: LeaveIn, db: Session = Depends(get_db), current: CurrentUser = Depends(get_current_user)):
+    """Sick or maternity leave from one day to another, as in Odoo: each working day in between becomes a leave day."""
+    from ...services import leave
+    log = _editable_log(db, current, log_id)
+    period = db.get(PayPeriod, log.period_id)
+    if period.status != "OPEN" and log.status not in {wf.RETURNED, wf.REJECTED}:
+        raise HTTPException(status_code=409, detail="This reporting period is closed.")
+    if body.note and ID_PATTERN.search(body.note):
+        raise HTTPException(422, "The description looks like it contains an ID or phone number. Leave it out.")
+    db.query(Staff).filter(Staff.id == log.staff_id).with_for_update().one()
+    days = leave.record(db, log, body.leave_type, body.start_date, body.end_date, body.note)
+    log.attested_at = None  # content changed: the provider must attest again on submission
+    wf.audit(db, current, log, "record_leave", PROVIDER, log.status,
+             details={"leave_type": body.leave_type, "from": body.start_date, "to": body.end_date, "days": days})
     db.commit()
     return _detail(db, current, log)
 

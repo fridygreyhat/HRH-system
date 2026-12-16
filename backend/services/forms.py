@@ -107,7 +107,8 @@ def entries_with_measures(db: Session, log_id: int) -> list[tuple[WorkLogEntry, 
 
 
 def totals(db: Session, log: WorkLog) -> dict:
-    rows = entries_with_measures(db, log.id)
+    everything = entries_with_measures(db, log.id)
+    rows = [(e, m) for e, m in everything if not e.leave_type]  # leave days are not days worked
     measure_totals: dict[str, Decimal] = {f.key: Decimal(0) for f in cadre_fields(db, log.cadre_id)}
     for _, measures in rows:
         for key, value in measures.items():
@@ -121,7 +122,18 @@ def totals(db: Session, log: WorkLog) -> dict:
         "days": len(rows),
         "hours": sum((e.hours_worked for e, _ in rows), Decimal(0)),
         "measures": measure_totals,
+        "leave_days": leave_counts(e for e, _ in everything),
     }
+
+
+def leave_counts(entries) -> dict:
+    """Leave days by type, e.g. {"SICK": 2, "MATERNITY": 0}."""
+    from .leave import LEAVE_TYPES
+    counts = {key: 0 for key in LEAVE_TYPES}
+    for entry in entries:
+        if entry.leave_type in counts:
+            counts[entry.leave_type] += 1
+    return counts
 
 
 def build_snapshot(db: Session, log: WorkLog) -> dict:
@@ -149,6 +161,7 @@ def build_snapshot(db: Session, log: WorkLog) -> dict:
                 "start_time": e.start_time.isoformat() if e.start_time else None,
                 "end_time": e.end_time.isoformat() if e.end_time else None,
                 "hours": str(e.hours_worked),
+                **({"leave_type": e.leave_type} if e.leave_type else {}),
                 "evidence": e.evidence_text,
                 "comment": e.comment,
                 "location_status": e.location_status,
@@ -201,6 +214,8 @@ def review_summary(db: Session, log: WorkLog, current=None) -> dict:
     anomalies = []
     fields = {f.key: f.label_en for f in log_fields(db, log)}
     for entry, measures in rows:
+        if entry.leave_type:  # a leave day has no hours to check
+            continue
         violation = day_hours_violation(entry.entry_date, day_hours[entry.entry_date], limits)
         if violation:
             anomalies.append(violation)
@@ -260,6 +275,8 @@ def monthly_provider_totals(db: Session, log: WorkLog, current=None) -> list[dic
         months[pay_month_of(cursor)] = {"dates": set(), "hours": Decimal(0), "metrics": defaultdict(Decimal), "activities": defaultdict(lambda: defaultdict(Decimal))}
         cursor = pay_month_range(pay_month_of(cursor))[0] - timedelta(days=1)
     for entry in entries:
+        if entry.leave_type:  # leave is not a day worked
+            continue
         month = months.setdefault(pay_month_of(entry.entry_date), {
             "dates": set(), "hours": Decimal(0), "metrics": defaultdict(Decimal),
             "activities": defaultdict(lambda: defaultdict(Decimal)),
