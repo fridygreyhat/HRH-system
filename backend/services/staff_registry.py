@@ -241,7 +241,7 @@ def exit_staff(db: Session, current: CurrentUser, staff: Staff, end_date: date, 
 
 
 ROSTER_COLUMNS = ["first_name", "middle_name", "last_name", "phone", "id_type", "id_number", "tin_number", "cadre", "occupation", "facility_staff_type", "salary_scale", "region",
-                  "district", "ward", "facility", "community_area", "section", "organization", "start_date", "account_roles"]
+                  "district", "ward", "facility", "community_area", "section", "organization", "start_date", "account_roles", "create_account"]
 ROSTER_REQUIRED = ["first_name", "last_name", "phone", "cadre", "region", "start_date"]
 
 
@@ -274,6 +274,8 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
     the temporary passwords are returned once on result.accounts and never stored.
     """
     from . import roster_accounts
+    from ..core.roles import SYSTEM_ADMIN
+    may_create_accounts = current.unrestricted or SYSTEM_ADMIN in current.roles
     reader = csv.DictReader(io.StringIO(content.lstrip("﻿")))
     missing = set(ROSTER_REQUIRED) - set(reader.fieldnames or [])
     if missing:
@@ -340,9 +342,10 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                 }
                 staff = db.query(Staff).filter(Staff.verified_phone.in_(same_number(phone))).first()
                 tin = _checked_tin(db, row.get("tin_number"), staff.id if staff else None)
-                # A new person needs their National ID or Voter ID; for someone already registered it may be left blank.
+                # The National ID (or Voter ID) and the TIN may be left blank and added later on the staff record. A number
+                # that is given must be valid and belong to no one else.
                 id_kind, id_no = checked_identity(db, row.get("id_type"), row.get("id_number"), staff.id if staff else None,
-                                                  required=staff is None)
+                                                  required=False)
                 if staff:
                     current_row = db.query(StaffAssignment).filter(StaffAssignment.staff_id == staff.id, StaffAssignment.end_date.is_(None)).first()
                     # A regional admin may only change people who currently work in their own region.
@@ -393,7 +396,11 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                     db.flush()
                     db.add(StaffAssignment(staff_id=staff.id, start_date=start, created_by=current.id, **assignment))
                     outcome = "created"
-                if create_accounts and not staff.user_id:
+                # The create_account column picks the person: YES or NO, and a blank cell follows the import's tick box.
+                if roster_accounts.wants_account(row.get("create_account"), create_accounts) and not staff.user_id:
+                    if not may_create_accounts:
+                        raise ValueError("Only a system administrator can create sign-in accounts. Leave create_account "
+                                         "blank or NO, or ask a system administrator to import this row")
                     roles = roster_accounts.roles_from_cell(row.get("account_roles"), assignment["facility_id"])
                     made = roster_accounts.create(db, current, staff, roles, assignment["facility_id"], usernames, filename, line_no)
             if outcome == "created":

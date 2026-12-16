@@ -116,10 +116,14 @@ def test_the_payment_form_lists_chws_apart_and_hcps_with_data_clerks_together(re
     assert book.sheetnames == ["CHW allowance", "HCP and Data Clerk"]
     assert [book["CHW allowance"].cell(row, 2).value for row in (8, 9)] == ["Amina CHW", "Saidi CHW"]
     assert [book["HCP and Data Clerk"].cell(row, 2).value for row in (8, 9)] == ["Juma HCP", "Neema Clerk"]
+    # CHWs are paid an allowance: their sheet says so; HCPs and Data Clerks keep "Monthly salary".
+    assert book["CHW allowance"].cell(7, 6).value == "Monthly allowance"
+    assert book["HCP and Data Clerk"].cell(7, 6).value == "Monthly salary"
 
     pdf = payment_forms.pdf_file(_payroll_form())
     assert pdf.index(b"CHW monthly allowance payments") < pdf.index(b"Juma HCP")
     assert b"TOTAL \\(2 people\\)" in pdf and b"300,000" in pdf and b"2,000,000" in pdf
+    assert b"Total amount is the monthly allowance." in pdf and b"Total amount is the monthly salary." in pdf
 
 
 def test_a_form_with_one_kind_of_cadre_is_not_split():

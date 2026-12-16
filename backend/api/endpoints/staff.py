@@ -253,7 +253,7 @@ def import_roster(
     accounts = result.accounts
     db.commit()
     out = to_dict(result)
-    if create_accounts:
+    if create_accounts or accounts:  # the create_account column can ask for accounts without the tick box
         from ...services import roster_accounts
         # The temporary passwords are in this response only, so it must not be cached anywhere.
         response.headers["Cache-Control"] = "no-store"

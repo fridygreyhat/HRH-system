@@ -23,6 +23,8 @@ ACCOUNT_ROLE_CODES = {"CTC_IN_CHARGE": SUPERVISOR, "FACILITY_IN_CHARGE": FACILIT
 # The template's dropdown: one role, or both for a facility in-charge who also verifies CTC timesheets.
 ACCOUNT_ROLE_CHOICES = ["CTC_IN_CHARGE", "FACILITY_IN_CHARGE", "CTC_IN_CHARGE + FACILITY_IN_CHARGE"]
 ROLE_LABELS = {PROVIDER: "Provider", SUPERVISOR: "CTC In-Charge", FACILITY_IN_CHARGE: "Facility In-Charge"}
+# A cell part with everything but its letters removed: CTC_IN_CHARGE, "CTC In-Charge" and "ctc incharge" all read CTCINCHARGE.
+ROLE_NAMES = {"CTCINCHARGE": SUPERVISOR, "FACILITYINCHARGE": FACILITY_IN_CHARGE}
 
 
 def temporary_password() -> str:
@@ -32,17 +34,38 @@ def temporary_password() -> str:
 
 
 def roles_from_cell(value, facility_id) -> list[str]:
-    """The in-charge roles a row's account_roles cell asks for, e.g. "CTC_IN_CHARGE + FACILITY_IN_CHARGE"."""
-    tokens = re.findall(r"[A-Z_]+", (value or "").strip().upper())
+    """The in-charge roles a row's account_roles cell asks for. Codes or the names people write are both accepted:
+    "CTC_IN_CHARGE + FACILITY_IN_CHARGE", "CTC In-Charge", "Facility in charge, CTC In-Charge"."""
     roles = []
-    for token in tokens:
-        if token not in ACCOUNT_ROLE_CODES:
-            raise ValueError(f"Unknown account role '{token}'. Use CTC_IN_CHARGE, FACILITY_IN_CHARGE or both")
-        if ACCOUNT_ROLE_CODES[token] not in roles:
-            roles.append(ACCOUNT_ROLE_CODES[token])
+    for part in re.split(r"[+,;/&]|\band\b|\bna\b", (value or "").strip(), flags=re.IGNORECASE):
+        letters = re.sub(r"[^A-Z]", "", part.upper())
+        if not letters:
+            continue
+        role = ROLE_NAMES.get(letters)
+        if role is None:
+            raise ValueError(f"Unknown account role '{part.strip()}'. Use CTC In-Charge, Facility In-Charge or both "
+                             "(CTC_IN_CHARGE + FACILITY_IN_CHARGE)")
+        if role not in roles:
+            roles.append(role)
     if roles and not facility_id:
         raise ValueError("An in-charge account needs the facility on this row")
     return roles
+
+
+YES = {"YES", "Y", "NDIYO", "TRUE", "1"}
+NO = {"NO", "N", "HAPANA", "FALSE", "0"}
+
+
+def wants_account(value, default: bool) -> bool:
+    """A row's create_account cell: YES or NO (Ndiyo or Hapana also work); a blank cell follows the import's tick box."""
+    text = re.sub(r"[^A-Z0-9]", "", str(value or "").upper())
+    if not text:
+        return default
+    if text in YES:
+        return True
+    if text in NO:
+        return False
+    raise ValueError(f"create_account must be YES or NO, not '{str(value).strip()}'")
 
 
 def _plain(text) -> str:

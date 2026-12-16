@@ -162,7 +162,9 @@ def parts(form):
             activity = f"{activity} - PRF {form['prf_number']}"
         result.append({**form, "activity": activity, "venue": joined(r["region"] for r in rows), "rows": rows,
                        "totals": _totals(rows, "total"), "part": "CHW" if chw else "OTHERS",
-                       "part_title": ("CHW allowance" if payroll else "CHW") if chw else "HCP and Data Clerk"})
+                       "part_title": ("CHW allowance" if payroll else "CHW") if chw else "HCP and Data Clerk",
+                       # A CHW is paid a monthly allowance, not a salary: only the printed words change, not the column.
+                       **({"labels": {"Monthly salary": "Monthly allowance"}, "allowance": True} if payroll and chw else {})})
     return result
 
 
@@ -332,7 +334,8 @@ def _form_flowables(form, width):
         line[total_at] = p(sum_text(rows), bold_right)
         return line
 
-    data = [[Paragraph(HEADER_LINES.get(c, escape(c)), head) for c in columns]]
+    labels = form.get("labels") or {}
+    data = [[Paragraph(HEADER_LINES.get(c, escape(labels.get(c, c))), head) for c in columns]]
     extra = []
     for (region, facility), members in groups:
         data += [[summary_cell(row) if i == summary_at else p(v, right if i in numeric else body)
@@ -354,7 +357,7 @@ def _form_flowables(form, width):
                                ("TOPPADDING", (0, 1), (-1, -1), 1.5), ("BOTTOMPADDING", (0, 1), (-1, -1), 2), *extra]))
     note = ("Approved does not mean paid. Total amount is all of the person's services for the period." if not payroll else
             "Signed Payroll from the Regional Finance sign-off. Approved does not mean paid. "
-            "Total amount is the monthly salary.")
+            f"Total amount is the monthly {'allowance' if form.get('allowance') else 'salary'}.")
     story = [header, Spacer(1, 6)]
     if several:  # many facilities: what each one comes to, to check against before reading the full list
         rows = [[p(t, head) for t in ("Region", "Health facility", "People", "Days", "Total amount")]]
@@ -423,7 +426,7 @@ def _form_sheet(book, sheet, form, suffix):
     sheet.cell(4, 3, form["activity"]).alignment = Alignment(horizontal="center")
     first = 7
     for index, title in enumerate(columns, start=1):
-        cell = sheet.cell(first, index, title)
+        cell = sheet.cell(first, index, (form.get("labels") or {}).get(title, title))
         cell.font, cell.border = bold, box
         cell.fill = PatternFill("solid", fgColor="EFEFEF")
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
