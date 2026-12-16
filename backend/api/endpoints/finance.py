@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
 from ...core import audit
-from ...core.roles import REGIONAL_FINANCE, FHI360_FINANCE, CSO_FINANCE
+from ...core.roles import REGIONAL_FINANCE, FHI360_FINANCE, CSO_FINANCE, OVERSIGHT
 from ...core.security import require_roles
 from ...core.serialize import to_dict
 from ...core.timeutil import local_today
@@ -183,6 +183,57 @@ def prf_proof_payment(
 def list_prfs(month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"), db: Session = Depends(get_db),
               current=Depends(require_roles(FHI360_FINANCE))):
     return payment_requests.for_month(db, current, month)
+
+
+PRF_VIEWERS = require_roles(FHI360_FINANCE, REGIONAL_FINANCE, OVERSIGHT)
+MONTH = r"^\d{4}-(0[1-9]|1[0-2])$"
+
+
+@router.get("/prf-dashboard")
+def prf_dashboard(start: str = Query(pattern=MONTH), end: str = Query(pattern=MONTH),
+                  region_id: Optional[int] = Query(default=None, gt=0),
+                  status: Optional[Literal["AWAITING_PROOF", "PART_PAID", "PAID"]] = None,
+                  db: Session = Depends(get_db), current=Depends(PRF_VIEWERS)):
+    """Every PRF recorded in the months, its payment and proof: Central Finance, Regional Finance and Oversight."""
+    from ...services import prf_dashboard as dashboard
+    return dashboard.overview(db, current, start, end, region_id, status)
+
+
+@router.get("/prf-dashboard/{prf_id}")
+def prf_dashboard_detail(prf_id: int, db: Session = Depends(get_db), current=Depends(PRF_VIEWERS)):
+    from ...services import prf_dashboard as dashboard
+    return dashboard.beneficiaries(db, current, prf_id)
+
+
+@router.get("/prf-dashboard/{prf_id}/proof")
+def prf_dashboard_proof(prf_id: int, db: Session = Depends(get_db), current=Depends(PRF_VIEWERS)):
+    """The bank document uploaded as proof that this PRF was paid."""
+    import os
+    from fastapi.responses import FileResponse
+    from ...services import payments as pay, prf_dashboard as dashboard
+    proof = dashboard.proof_file(db, current, prf_id)
+    path = pay.proof_path(proof)
+    if not os.path.isfile(path):
+        raise HTTPException(404, "The proof file is missing from storage. Restore it from backup or upload it again.")
+    audit.record(db, current, "payment_proof", proof.id, "download", after={"prf_id": prf_id})
+    db.commit()
+    return FileResponse(path, media_type=proof.content_type, filename=proof.original_filename,
+                        headers={"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox", "Cache-Control": "no-store"})
+
+
+@router.get("/prf-dashboard/{prf_id}/list")
+def prf_dashboard_list(prf_id: int, format: Literal["pdf", "xlsx"] = "xlsx", db: Session = Depends(get_db),
+                       current=Depends(require_roles(FHI360_FINANCE))):
+    """The payment form for exactly the claims on the PRF: the list that was paid."""
+    from ...services import payment_forms, prf_dashboard as dashboard
+    prf, form = dashboard.list_form(db, current, prf_id)
+    payload = payment_forms.pdf_file(form) if format == "pdf" else payment_forms.xlsx_file(form)
+    audit.record(db, current, "payment_request_form", prf.id, "download_list", after={"format": format, "rows": len(form["rows"])})
+    db.commit()
+    safe = "".join(ch if ch.isalnum() or ch in "-_." else "-" for ch in prf.prf_number)
+    return Response(payload, media_type=MEDIA[format],
+                    headers={"Content-Disposition": f'attachment; filename="prf-{safe}-payment-list.{format}"',
+                             "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
 @router.get("/monthly-report")

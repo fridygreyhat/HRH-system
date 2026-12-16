@@ -5,6 +5,7 @@ import { ClaimDrawer } from '../components/claims/ClaimDrawer';
 import { ServicesProofPaymentDialog } from '../components/claims/ServicesProofPaymentDialog';
 import { RegionalFinanceNextSteps } from '../components/claims/RegionalFinanceNextSteps';
 import { ServicesReportPanel } from '../components/claims/ServicesReportPanel';
+import { PrfDashboard } from './PrfDashboard';
 import { Alert, AsyncState, Field, Kpi, KpiStrip, PersonCell, RouteBadge, StatusBadge, WorkTypeChip } from '../components/ui';
 import { CLAIM_STATUS_LABELS, CLAIM_STATUS_LABELS_SW, CLAIM_STATUSES, dateTime, money, num, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_LABELS_SW, PAYMENT_STATUSES, routeLabel } from '../format';
 import { useApi } from '../hooks';
@@ -50,7 +51,7 @@ export function Claims({ initialTab }: { initialTab?: string } = {}) {
   const sw = lang === 'sw';
   // Central Finance has a second tab for the Services payment report, PRF numbers and proof of payment.
   const central = hasRole('FHI360_FINANCE');
-  const [tab, setTab] = useState<'claims' | 'prf'>(central && initialTab === 'prf' ? 'prf' : 'claims');
+  const [tab, setTab] = useState<'claims' | 'prf' | 'proof'>(central && (initialTab === 'prf' || initialTab === 'proof') ? initialTab : 'claims');
   // Prefer the Regional Finance workflow even when the account also holds
   // Central Finance access. Its manual form is invalid for new work logs.
   const regionalFinance = hasRole('REGIONAL_FINANCE') && !hasRole('SUPER_ADMIN');
@@ -81,10 +82,12 @@ export function Claims({ initialTab }: { initialTab?: string } = {}) {
         <nav className="subnav" aria-label={sw ? 'Sehemu za madai ya malipo' : 'Payment claims sections'}>
           <button type="button" aria-current={tab === 'claims' ? 'page' : undefined} onClick={() => setTab('claims')}>{sw ? 'Madai' : 'Claims'}</button>
           <button type="button" aria-current={tab === 'prf' ? 'page' : undefined} onClick={() => setTab('prf')}>{sw ? 'PRF na malipo' : 'PRF and payment'}</button>
+          <button type="button" aria-current={tab === 'proof' ? 'page' : undefined} onClick={() => setTab('proof')}>{sw ? 'Uthibitisho wa malipo' : 'Proof of payment'}</button>
         </nav>
       )}
 
       {tab === 'prf' && <ServicesReportPanel asTab onPaid={claims.reload} />}
+      {tab === 'proof' && <PrfDashboard mode="proof" onPaid={claims.reload} />}
 
       {tab === 'claims' && <>
       {!providerOnly && claims.data && claims.data.length > 0 && (

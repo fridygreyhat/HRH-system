@@ -158,6 +158,8 @@ def parts(form):
             activity = f"{what} - {form.get('organization_name') or ''} - {month_text(form['month'])}".replace(" -  - ", " - ")
         else:
             activity = f"{'CHW' if chw else (cadres or 'Other')} services payments - {month_text(form['month'])}"
+        if form.get("prf_number"):
+            activity = f"{activity} - PRF {form['prf_number']}"
         result.append({**form, "activity": activity, "venue": joined(r["region"] for r in rows), "rows": rows,
                        "totals": _totals(rows, "total"), "part": "CHW" if chw else "OTHERS",
                        "part_title": ("CHW allowance" if payroll else "CHW") if chw else "HCP and Data Clerk"})

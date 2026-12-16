@@ -24,6 +24,7 @@ const CsoPortal = lazyPage(() => import('./pages/CsoPortal').then((m) => m.CsoPo
 const Dashboard = lazyPage(() => import('./pages/Dashboard').then((m) => m.Dashboard));
 const FinanceMonthlyReport = lazyPage(() => import('./pages/FinanceMonthlyReport').then((m) => m.FinanceMonthlyReport));
 const FinanceDesk = lazyPage(() => import('./pages/FinanceDesk').then((m) => m.FinanceDesk));
+const PrfDashboard = lazyPage(() => import('./pages/PrfDashboard').then((m) => m.PrfDashboard));
 const MonthlyServicesBudgets = lazyPage(() => import('./pages/MonthlyServicesBudgets').then((m) => m.MonthlyServicesBudgets));
 const MyWorkLogs = lazyPage(() => import('./pages/MyWorkLogs').then((m) => m.MyWorkLogs));
 const Organizations = lazyPage(() => import('./pages/Organizations').then((m) => m.Organizations));
@@ -127,6 +128,7 @@ export const PAGES: Page[] = [
     roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'REGIONAL_FINANCE', 'RPM', 'OVERSIGHT', 'COMMUNITY_VERIFIER', 'PROVIDER'],
     render: (target) => <Claims initialTab={target} />,
   },
+  { key: 'prf-dashboard', label: 'PRF dashboard', description: 'Recorded PRFs, what is paid and the proof of payment', icon: 'chart', group: 'Finance', roles: ['FHI360_FINANCE', 'REGIONAL_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <PrfDashboard /> },
   { key: 'batches', label: 'Payment batches', description: 'Payment exports, handoffs and receipts', icon: 'layers', group: 'Finance', roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'OVERSIGHT'], render: () => <Batches /> },
   { key: 'budgets', label: 'Service budgets', description: 'Monthly regional Services budgets', icon: 'wallet', group: 'Finance', roles: ['REGIONAL_FINANCE', 'FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <MonthlyServicesBudgets /> },
   { key: 'reconciliation', label: 'Financial audit', description: 'Dashboard of salary, Services and budget; approved against paid', icon: 'shield', group: 'Finance', roles: ['FHI360_FINANCE', 'OVERSIGHT', 'REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <FinanceReconciliation /> },

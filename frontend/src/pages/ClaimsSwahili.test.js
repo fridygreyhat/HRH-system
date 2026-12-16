@@ -48,7 +48,7 @@ test('Claims renders Kiswahili headings and statuses when lang is sw', () => {
     expect(texts(container, 'th')).toEqual(expect.arrayContaining(['Mtumishi', 'Hali ya dai', 'Hali ya malipo', 'Kiasi']));
     expect(texts(container, '.badge')).toEqual(expect.arrayContaining([' Imeidhinishwa', ' Inahitaji uthibitisho']));
     expect(container.textContent).not.toContain('Jinsi Huduma na Payroll zinavyopita kwenye idhini na malipo');
-    expect(texts(container, '.subnav button')).toEqual(['Madai', 'PRF na malipo']);
+    expect(texts(container, '.subnav button')).toEqual(['Madai', 'PRF na malipo', 'Uthibitisho wa malipo']);
     expect(texts(container, '.kpi-label')).toEqual(expect.arrayContaining(['Tayari kulipwa', 'Zimelipwa', 'Jumla ya kiasi']));
     expect(container.textContent).toContain('Hakuna njia ya malipo');
     expect(container.textContent).not.toContain('Payment claims');
@@ -63,7 +63,7 @@ test('Claims keeps the English headings and statuses when lang is en', () => {
     expect(texts(container, 'th')).toEqual(expect.arrayContaining(['Staff', 'Claim status', 'Payment status', 'Amount']));
     expect(texts(container, '.badge')).toEqual(expect.arrayContaining([' Approved', ' Proof required']));
     expect(container.textContent).not.toContain('How Services and Payroll move through approval and payment');
-    expect(texts(container, '.subnav button')).toEqual(['Claims', 'PRF and payment']);
+    expect(texts(container, '.subnav button')).toEqual(['Claims', 'PRF and payment', 'Proof of payment']);
     expect(texts(container, '.kpi-label')).toEqual(expect.arrayContaining(['Ready to pay', 'Paid', 'Total amount']));
     expect(container.querySelector('.kpis').textContent).toContain('1Ready to pay');
     expect(container.textContent).toContain('No payment route');
