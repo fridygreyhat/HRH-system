@@ -266,8 +266,8 @@ export function DayEntryForm({ log, date, entry, flags, captureOnEntry, onSaved,
       {timeOnly && (
         <p className="notice notice-info" role="note">
           {lang === 'sw'
-            ? `Mshahara: weka jumla ya masaa uliyofanya kazi siku hii (hadi saa ${maximumHours}). Hakuna shughuli wala viashiria vya kujaza.`
-            : `Payroll: enter the total hours you worked this day (up to ${maximumHours} hours). No activities or indicators are needed.`}
+            ? `${log.cadre.code === 'CHW' ? 'Posho' : 'Mshahara'}: weka jumla ya masaa uliyofanya kazi siku hii (hadi saa ${maximumHours}). Hakuna shughuli wala viashiria vya kujaza.`
+            : `${log.cadre.code === 'CHW' ? 'Allowance' : 'Payroll'}: enter the total hours you worked this day (up to ${maximumHours} hours). No activities or indicators are needed.`}
         </p>
       )}
       {!timeOnly && activities.length > 0 && (log.work_type !== 'PAYROLL' || isHcp || ((isChw || isDataClerk) && activities.length > 1)) && (

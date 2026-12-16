@@ -12,6 +12,7 @@ import { Alert, AuditTimeline, Field, ReasonDialog, StatusBadge, WorkTypeChip } 
 import { Icon } from '../Icon';
 import '../../pages/polish-provider.css';
 import { captureLocation, DayEntryForm } from './DayEntryForm';
+import { LEAVE_TYPES, LeaveDay, LeavePanel, leaveName } from './LeavePanel';
 import { OtpPanel } from './OtpPanel';
 import { ServiceTargets } from './ServiceTargets';
 import { EntriesView, FlagsList, latestReturn, returnFlags, TotalsPanel } from './shared';
@@ -175,7 +176,8 @@ export function DayCalendar({
         <h3 id="cal-title">{t('calendar')}</h3>
         <span className="cal-total">
           <span className="sr-only">{lang === 'sw' ? 'Jumla ya kipindi' : 'Period total'}: </span>
-          <strong>{num(log.entries.length)}</strong> {t('days').toLowerCase()} · <strong>{workHours(log.totals.hours)}</strong> {t('hours').toLowerCase()}
+          <strong>{num(log.totals.days)}</strong> {t('days').toLowerCase()} · <strong>{workHours(log.totals.hours)}</strong> {t('hours').toLowerCase()}
+          {log.entries.some((row) => row.leave_type) && <> · <strong>{num(log.entries.filter((row) => row.leave_type).length)}</strong> {lang === 'sw' ? 'likizo' : 'leave'}</>}
         </span>
       </div>
       <p className="muted small">{log.can_edit ? t('calendarHint') : log.status === 'DRAFT' && log.period.status === 'CLOSED' ? t('periodClosedDraft') : t('locked')}</p>
@@ -223,9 +225,10 @@ export function DayCalendar({
           const future = d > today;
           const sunday = sundayOff && new Date(`${d}T00:00:00Z`).getUTCDay() === 0;
           const disabled = future || (!log.can_edit && !entry) || (chwPayroll && sunday && !entry);
-          const classes = ['day', entry ? 'has-entry' : '', entry?.pending ? 'is-pending' : '', holidays.has(d) ? 'is-holiday' : '', flaggedDates.has(d) ? 'is-flagged' : '', selected === d ? 'is-selected' : ''].filter(Boolean).join(' ');
+          const leave = entry?.leave_type;
+          const classes = ['day', entry && !leave ? 'has-entry' : '', leave ? 'is-leave' : '', entry?.pending ? 'is-pending' : '', holidays.has(d) ? 'is-holiday' : '', flaggedDates.has(d) ? 'is-flagged' : '', selected === d ? 'is-selected' : ''].filter(Boolean).join(' ');
           const waiting = entry?.pending ? (lang === 'sw' ? 'imehifadhiwa kwenye simu, haijatumwa' : 'saved on this phone, not sent yet') : '';
-          const state = future ? t('future') : chwPayroll && sunday && !entry ? (lang === 'sw' ? 'Jumapili hairuhusiwi' : 'Sunday excluded') : flaggedDates.has(d) ? t('flagged') : entry ? `${t('recorded')}: ${workHours(entry.hours_worked)}${waiting ? ` (${waiting})` : ''}` : '';
+          const state = future ? t('future') : chwPayroll && sunday && !entry ? (lang === 'sw' ? 'Jumapili hairuhusiwi' : 'Sunday excluded') : flaggedDates.has(d) ? t('flagged') : leave ? leaveName(leave, lang === 'sw') : entry ? `${t('recorded')}: ${workHours(entry.hours_worked)}${waiting ? ` (${waiting})` : ''}` : '';
           return (
             <button
               key={d}
@@ -238,7 +241,7 @@ export function DayCalendar({
               onClick={() => onSelect(d)}
             >
               <span className="day-num">{dayOfMonth(d)}</span>
-              <span className="day-meta">{entry ? workHours(entry.hours_worked) : flaggedDates.has(d) ? '!' : holidays.has(d) ? (lang === 'sw' ? 'Sikukuu' : 'Holiday') : ''}</span>
+              <span className="day-meta">{leave ? LEAVE_TYPES[leave]?.short : entry ? workHours(entry.hours_worked) : flaggedDates.has(d) ? '!' : holidays.has(d) ? (lang === 'sw' ? 'Sikukuu' : 'Holiday') : ''}</span>
             </button>
           );
         })}
@@ -246,6 +249,7 @@ export function DayCalendar({
       <div className="legend" aria-hidden>
         <span className="lg-entry">{t('recorded')}</span>
         <span className="lg-flag">{t('flagged')}</span>
+        {log.work_type === 'PAYROLL' && <span className="lg-leave">{lang === 'sw' ? 'Likizo (SL ugonjwa, ML uzazi)' : 'Leave (SL sick, ML maternity)'}</span>}
         {log.entries.some((entry) => entry.pending) && <span className="lg-pending">{lang === 'sw' ? 'Kwenye simu, haijatumwa' : 'On this phone, not sent yet'}</span>}
         <span>{t('future')}</span>
         {holidays.size > 0 && <span className="lg-holiday">{lang === 'sw' ? 'Sikukuu' : 'Public holiday'}</span>}
@@ -371,7 +375,7 @@ export function WorkLogEditor({ logId, initialDate, initialMonth, onBack }: { lo
       <header className="card editor-head">
         <div className="editor-head-top">
           <div className="editor-head-text">
-            <WorkTypeChip type={log.work_type} />
+            <WorkTypeChip type={log.work_type} cadre={log.cadre_code} />
             <h2>{log.cadre.form_title || log.cadre.name}</h2>
             <p className="muted small nowrap">{dateOnly(log.period.start_date)} – {dateOnly(log.period.end_date)} · #{log.id}</p>
           </div>
@@ -425,7 +429,11 @@ export function WorkLogEditor({ logId, initialDate, initialMonth, onBack }: { lo
       <div className={`editor-main${dayOpen ? ' has-day' : ''}`}>
         <DayCalendar log={log} selected={selected} initialMonth={initialMonth} flaggedDates={flaggedDates} onSelect={setSelected} />
         <div className="editor-side">
-          {dayOpen && selected && (
+          {dayOpen && selected && entry?.leave_type && (
+            <LeaveDay key={`leave-${selected}`} log={log} date={selected}
+              onSaved={(l) => { setData(l); setSelected(null); }} onClose={() => setSelected(null)} />
+          )}
+          {dayOpen && selected && !entry?.leave_type && (
             <DayEntryForm
               key={`${selected}-${entry?.id ?? 'new'}`}
               log={log}
@@ -440,6 +448,7 @@ export function WorkLogEditor({ logId, initialDate, initialMonth, onBack }: { lo
               onClose={() => setSelected(null)}
             />
           )}
+          <LeavePanel log={log} onSaved={setData} />
           {log.available_actions.includes('submit') && <SubmitPanel log={log} onSubmitted={setData} />}
           {log.status === 'DRAFT' && log.can_edit && todayLocal() < log.period.end_date && (
             <p className="notice notice-info editor-submit-date">

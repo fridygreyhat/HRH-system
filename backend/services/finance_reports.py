@@ -12,9 +12,11 @@ from .scope import worklog_visibility
 from .v22_scope import record_condition
 
 def record_attendance(days, entry):
-    """One row per date: when and how long, with no activity, indicator or location detail."""
+    """One row per date: when and how long, with no activity, indicator or location detail. A leave day says which."""
     day = days.setdefault(entry.entry_date.isoformat(), {
         "date": entry.entry_date.isoformat(), "start": None, "end": None, "hours": Decimal(0)})
+    if entry.leave_type:
+        day["leave"] = entry.leave_type
     day["hours"] += entry.hours_worked
     if entry.start_time:
         start = entry.start_time.strftime("%H:%M")
@@ -109,15 +111,19 @@ def monthly_summary(db, current, month, region_id, work_type, organization_id=No
             "facility_name": facility.name if facility else "Not assigned",
             "region_name": region.name, "_dates": set(), "_logs": set(), "_hours": Decimal(0), "_indicators": {},
             "_attendance": {}, "_salary_scale": payroll_scale(cadre.code, staff.salary_scale) or None, "_signed_dates": set(),
-            "_community_area": area.name if area else None,
+            "_community_area": area.name if area else None, "_leave": {},
         })
         group = cadres.setdefault(cadre.id, {
             "code": cadre.code, "name": cadre.name, "_staff": set(), "_dates": set(),
             "_hours": Decimal(0), "_indicators": {},
         })
-        provider["_dates"].add(entry.entry_date)
         provider["_logs"].add(log.id)
         record_attendance(provider["_attendance"], entry)
+        if entry.leave_type:  # on the timesheet, but not a day worked
+            provider["_leave"][entry.leave_type] = provider["_leave"].get(entry.leave_type, 0) + 1
+            group["_staff"].add(staff.id)
+            continue
+        provider["_dates"].add(entry.entry_date)
         if log.attested_at:
             provider["_signed_dates"].add(entry.entry_date)
         group["_dates"].add((staff.id, entry.entry_date))
@@ -149,6 +155,8 @@ def monthly_summary(db, current, month, region_id, work_type, organization_id=No
             result["provider_count"] = len(item["_staff"])
         if "_logs" in item:
             result["logs"] = len(item["_logs"])
+        if "_leave" in item:
+            result["leave_days"] = dict(item["_leave"])
         if daily and "_attendance" in item:
             result["salary_scale"] = item["_salary_scale"]
             result["community_area_name"] = item["_community_area"]

@@ -40,7 +40,7 @@ test.each(['CHW', 'HCP', 'DATA_CLERK'])('%s chooses a month and corrects existin
     expect(container.textContent).not.toContain('Hidden finance setup label');
     act(() => Simulate.change(container.querySelector('select'), { target: { value: 'PAYROLL' } }));
     expect(container.textContent).toContain('needs correction');
-    const button = [...container.querySelectorAll('button')].find(b => b.textContent === 'Correct Payroll');
+    const button = [...container.querySelectorAll('button')].find(b => b.textContent === (cadre === 'CHW' ? 'Correct Allowance' : 'Correct Payroll')); // a CHW's Payroll is their monthly allowance
     expect(button.disabled).toBe(false);
     await act(async () => Simulate.submit(container.querySelector('form')));
     expect(container.textContent).toContain('Opened record 31 for 2026-11');

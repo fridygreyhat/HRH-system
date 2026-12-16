@@ -34,7 +34,7 @@ def test_template_has_the_roster_columns_as_text_with_dropdowns_and_a_guide(api,
     letters = {chr(ord("A") + ROSTER_COLUMNS.index(c)) for c in ("cadre", "region", "section", "organization")}
     assert letters <= validated
     assert wb["Lists"].sheet_state == "hidden"
-    guide_columns = [row[0] for row in wb["How to fill"].iter_rows(min_row=9, values_only=True)]
+    guide_columns = [row[0] for row in wb["How to fill"].iter_rows(min_row=10, values_only=True)]
     assert guide_columns == ROSTER_COLUMNS
     assert _accepted(wb, "cadre") == {c.code for c in db.query(Cadre).filter(Cadre.is_active.is_(True))}
     assert _accepted(wb, "region") == {r.name for r in db.query(Region)}

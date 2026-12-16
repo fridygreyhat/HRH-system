@@ -404,6 +404,8 @@ def _validate_submission(db: Session, log: WorkLog) -> None:
         raise HTTPException(status_code=422, detail="Confirm the attestation before submitting")
     cadre = db.get(Cadre, log.cadre_id)
     for entry, measures in entries_with_measures(db, log.id):
+        if entry.leave_type:  # sick or maternity leave: no activity on that day
+            continue
         activity = entry.activity_snapshot if log.workflow_version >= 2 else activity_for(cadre.code, entry.activity_key)
         if not activity:
             raise HTTPException(status_code=422, detail=f"Select an activity for {entry.entry_date} before submitting.")

@@ -266,7 +266,7 @@ export function WorkLogDrawer({ logId, onClose, onChanged }: { logId: number; on
   const timesheetApprovedAt = log?.finance_timesheet_approved_at;
   const timesheetFolded = Boolean(timesheetApprovedAt && log?.available_actions.includes('finance_review'));
   // Payroll and Services are approved on the same screen: every decision names which one it is.
-  const typeTag = log?.work_type === 'PAYROLL' ? tr('Payroll', 'Mshahara') : log?.work_type === 'SERVICES' ? tr('Services', 'Huduma') : '';
+  const typeTag = log?.work_type === 'PAYROLL' ? (log.cadre?.code === 'CHW' ? tr('Allowance', 'Posho') : tr('Payroll', 'Mshahara')) : log?.work_type === 'SERVICES' ? tr('Services', 'Huduma') : '';
   const decisionTitle = (typeTag ? `${typeTag} · ` : '') + (timesheetStep ? tr('Review 1 of 2 · Timesheet', 'Mapitio 1 kati ya 2 · Jedwali')
     : paymentStep ? tr('Review 2 of 2 · Services payment', 'Mapitio 2 kati ya 2 · Malipo ya Huduma')
       : routingActionAvailable ? tr('Send to Central Finance', 'Tuma kwa Fedha Kuu') : tr('Review and decide', 'Pitia na uamue'));
@@ -443,7 +443,7 @@ export function WorkLogDrawer({ logId, onClose, onChanged }: { logId: number; on
             </div>
             <div className="wl-head-badges">
               <StatusBadge kind="log" status={log.status} bare />
-              <WorkTypeChip type={log.work_type} />
+              <WorkTypeChip type={log.work_type} cadre={log.cadre_code} />
               <span className="chip chip-quiet"><Icon name="calendar" size={13} /> {log.period_label}</span>
               <span className="badge badge-neutral">{tr('Version', 'Toleo')} {log.version}</span>
               <span className={`badge ${log.hours_in_status > 48 ? 'badge-danger' : 'badge-neutral'}`}>{tr('In status', 'Katika hali hii')} {ageText(log.hours_in_status, lang)}</span>

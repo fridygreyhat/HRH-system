@@ -33,6 +33,8 @@ export function servicesDelivered(log: WorkLogDetail): { name: string; days: num
  */
 export function WorkTypeBanner({ log, sw, showAmount = true }: Props) {
   const payroll = log.work_type === 'PAYROLL';
+  // A CHW's monthly timesheet is an allowance (stipend, transport, communication), not a salary.
+  const allowance = payroll && log.cadre?.code === 'CHW';
   if (!payroll && log.work_type !== 'SERVICES') return null;
   const tr = (en: string, swText: string) => (sw ? swText : en);
   const facts: [string, React.ReactNode][] = [
@@ -46,7 +48,7 @@ export function WorkTypeBanner({ log, sw, showAmount = true }: Props) {
       : pay?.salary_scale || log.staff.salary_scale || <span className="wtb-missing">{tr('Not set', 'Haijawekwa')}</span>]);
     // Only Finance is sent the amount; reviewers approve the days worked, not the pay.
     if (pay?.amount_visible) {
-      facts.push([tr('Monthly salary', 'Mshahara wa mwezi'), pay.monthly_salary ? money(pay.monthly_salary, pay.currency || 'TZS') : <span className="wtb-missing">{tr('Not set', 'Haijawekwa')}</span>]);
+      facts.push([allowance ? tr('Monthly allowance', 'Posho ya mwezi') : tr('Monthly salary', 'Mshahara wa mwezi'), pay.monthly_salary ? money(pay.monthly_salary, pay.currency || 'TZS') : <span className="wtb-missing">{tr('Not set', 'Haijawekwa')}</span>]);
       // The CHW package: monthly stipend, transport and communication.
       (pay.components || []).forEach((part) => facts.push([part.name, money(part.amount, pay.currency || 'TZS')]));
     }
@@ -58,12 +60,15 @@ export function WorkTypeBanner({ log, sw, showAmount = true }: Props) {
   }
   const services = payroll ? [] : servicesDelivered(log);
   return (
-    <section className={`wtb wtb-${payroll ? 'payroll' : 'services'}`} aria-label={payroll ? tr('Payroll timesheet', 'Jedwali la mshahara') : tr('Services timesheet', 'Jedwali la huduma')}>
+    <section className={`wtb wtb-${payroll ? 'payroll' : 'services'}`} aria-label={allowance ? tr('Allowance timesheet', 'Jedwali la posho') : payroll ? tr('Payroll timesheet', 'Jedwali la mshahara') : tr('Services timesheet', 'Jedwali la huduma')}>
       <div className="wtb-head">
         <span className="wtb-icon" aria-hidden="true"><Icon name={payroll ? 'wallet' : 'clipboard'} size={20} /></span>
         <div>
-          <strong className="wtb-title">{payroll ? tr('PAYROLL TIMESHEET', 'JEDWALI LA MSHAHARA') : tr('SERVICES TIMESHEET', 'JEDWALI LA HUDUMA')}</strong>
-          <p className="wtb-who">{payroll
+          <strong className="wtb-title">{allowance ? tr('ALLOWANCE TIMESHEET', 'JEDWALI LA POSHO') : payroll ? tr('PAYROLL TIMESHEET', 'JEDWALI LA MSHAHARA') : tr('SERVICES TIMESHEET', 'JEDWALI LA HUDUMA')}</strong>
+          <p className="wtb-who">{allowance
+            ? tr('Monthly CHW allowance (stipend, transport and communication), paid by the CSO once Regional Finance signs the month.',
+              'Posho ya mwezi ya CHW (posho, usafiri na mawasiliano), hulipwa na CSO baada ya Fedha ya Mkoa kusaini mwezi.')
+            : payroll
             ? tr('Monthly salary, paid by the CSO to the bank once Regional Finance signs the Payroll report.',
               'Mshahara wa mwezi, hulipwa na CSO benki baada ya Fedha ya Mkoa kusaini ripoti ya Mshahara.')
             : tr('Paid per service day by FHI360 Central Finance to the mobile wallet.',

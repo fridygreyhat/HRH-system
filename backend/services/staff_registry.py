@@ -241,7 +241,7 @@ def exit_staff(db: Session, current: CurrentUser, staff: Staff, end_date: date, 
 
 
 ROSTER_COLUMNS = ["first_name", "middle_name", "last_name", "phone", "id_type", "id_number", "tin_number", "cadre", "occupation", "facility_staff_type", "salary_scale", "region",
-                  "district", "ward", "facility", "community_area", "section", "organization", "start_date"]
+                  "district", "ward", "facility", "community_area", "section", "organization", "start_date", "account_roles"]
 ROSTER_REQUIRED = ["first_name", "last_name", "phone", "cadre", "region", "start_date"]
 
 
@@ -265,12 +265,15 @@ def _staff_type_cell(value: Optional[str]) -> Optional[str]:
     return text or None
 
 
-def import_roster(db: Session, current: CurrentUser, filename: str, content: str, source: str, allowed_region_ids: Optional[set[int]]) -> RosterImport:
+def import_roster(db: Session, current: CurrentUser, filename: str, content: str, source: str, allowed_region_ids: Optional[set[int]],
+                  create_accounts: bool = False) -> RosterImport:
     """Create staff (or, for an existing phone number, record a rotation) from an approved roster CSV.
 
     Rows are validated individually; a bad row is reported and skipped. Matching by verified phone keeps one
-    identity per person.
+    identity per person. With create_accounts, each person without a sign-in account gets one (see roster_accounts);
+    the temporary passwords are returned once on result.accounts and never stored.
     """
+    from . import roster_accounts
     reader = csv.DictReader(io.StringIO(content.lstrip("﻿")))
     missing = set(ROSTER_REQUIRED) - set(reader.fieldnames or [])
     if missing:
@@ -291,13 +294,14 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
         return row.id if row else None
 
     result = RosterImport(filename=filename, enrollment_source=source, uploaded_by=current.id, errors=[], total_rows=0, created_count=0, updated_count=0, error_count=0)
-    errors = []
+    errors, accounts, usernames = [], [], set()
     from .roster_template import MAX_ROWS
     for row in reader:
         line_no = reader.line_num  # the row number in the file, even after empty lines
         result.total_rows += 1
         if result.total_rows > MAX_ROWS:
             raise HTTPException(413, f"The file has more than {MAX_ROWS:,} rows; split it and import the parts")
+        outcome, made = None, None  # counted only once the whole row has gone in
         try:
             with db.begin_nested():
                 cadre = db.query(Cadre).filter(Cadre.code == (row.get("cadre") or "").strip().upper()).first()
@@ -360,11 +364,12 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                         system_audit.record(db, current, "staff", staff.id, "update", after=mask_payment_fields({"id_type": id_kind, "id_number": id_no}),
                                             reason=f"Roster import {filename} line {line_no}")
                     if current_row and all(getattr(current_row, k) == v for k, v in assignment.items()):
-                        continue  # same place
-                    if outside:
-                        raise ValueError("This phone belongs to a staff member outside your administrative region")
-                    rotate(db, current, staff, assignment, start, f"Roster import {filename} line {line_no}")
-                    result.updated_count += 1
+                        pass  # same place
+                    else:
+                        if outside:
+                            raise ValueError("This phone belongs to a staff member outside your administrative region")
+                        rotate(db, current, staff, assignment, start, f"Roster import {filename} line {line_no}")
+                        outcome = "updated"
                 else:
                     staff = Staff(
                         cadre_id=cadre.id,
@@ -387,7 +392,16 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                     notifications.welcome(db, None, staff.verified_phone, staff.first_name)
                     db.flush()
                     db.add(StaffAssignment(staff_id=staff.id, start_date=start, created_by=current.id, **assignment))
-                    result.created_count += 1
+                    outcome = "created"
+                if create_accounts and not staff.user_id:
+                    roles = roster_accounts.roles_from_cell(row.get("account_roles"), assignment["facility_id"])
+                    made = roster_accounts.create(db, current, staff, roles, assignment["facility_id"], usernames, filename, line_no)
+            if outcome == "created":
+                result.created_count += 1
+            elif outcome == "updated":
+                result.updated_count += 1
+            if made:
+                accounts.append(made)
         except DataError:
             errors.append({"line": line_no, "error": "A value is too long"})
         except (ValueError, KeyError, AttributeError, HTTPException) as e:
@@ -397,7 +411,9 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
     result.errors = errors
     db.add(result)
     db.flush()
-    system_audit.record(db, current, "roster_import", result.id, "import", after={"file": filename, "created": result.created_count, "updated": result.updated_count, "errors": result.error_count})
+    system_audit.record(db, current, "roster_import", result.id, "import", after={"file": filename, "created": result.created_count, "updated": result.updated_count, "errors": result.error_count,
+                                                                             "accounts_created": len(accounts)})
+    result.accounts = accounts  # not a column: the passwords live only in this response
     return result
 
 

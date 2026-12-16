@@ -319,7 +319,7 @@ function summaries(rows: Rows, me: Me, has: (...roles: string[]) => boolean, lan
     const paid = live.filter(log => log.status === 'PAID').sort((a, b) => b.id - a.id);
     const kpis: Kpi[] = current.length
       ? current.slice(0, 2).map(log => ({
-        label: sw ? `${workTypeName(log.work_type, lang)} mwezi huu` : `${workTypeName(log.work_type, lang)} this month`,
+        label: sw ? `${workTypeName(log.work_type, lang, log.cadre_code)} mwezi huu` : `${workTypeName(log.work_type, lang, log.cadre_code)} this month`,
         value: daysText(log.entry_count, sw),
         note: `${hoursText(log.total_hours, sw)} · ${statusText(log.status, sw)}`,
         tone: statusTone(log.status), icon: 'calendar' as IconName, onClick: () => navigate('my-logs'),
@@ -353,7 +353,7 @@ function summaries(rows: Rows, me: Me, has: (...roles: string[]) => boolean, lan
               <span className="cell-main">{logMonth(log, periods, lang)}</span>
               <span className="cell-sub">{daysText(log.entry_count, sw)} · {hoursText(log.total_hours, sw)}</span>
             </span>
-            <span className="home-row-side"><WorkTypeChip type={log.work_type} /><StatusBadge kind="log" status={log.status} bare /></span>
+            <span className="home-row-side"><WorkTypeChip type={log.work_type} cadre={log.cadre_code} /><StatusBadge kind="log" status={log.status} bare /></span>
           </button>
         )),
       } : undefined,
@@ -387,7 +387,7 @@ function summaries(rows: Rows, me: Me, has: (...roles: string[]) => boolean, lan
         items: waiting.slice(0, 5).map((row, index) => (
           <button type="button" className="home-row" key={row.id ?? index} onClick={() => navigate('worklogs', row.work_type)}>
             <span className="home-row-main"><PersonCell name={row.staff_name} sub={row.facility_name || row.region_name} /></span>
-            <span className="home-row-side"><WorkTypeChip type={row.work_type} /><span className={`home-age${row.hours_in_status >= 24 ? ' is-late' : ''}`}>{waitedText(row.hours_in_status, sw)}</span></span>
+            <span className="home-row-side"><WorkTypeChip type={row.work_type} cadre={row.cadre_code} /><span className={`home-age${row.hours_in_status >= 24 ? ' is-late' : ''}`}>{waitedText(row.hours_in_status, sw)}</span></span>
           </button>
         )),
       } : undefined,
