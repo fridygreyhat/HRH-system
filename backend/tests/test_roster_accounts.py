@@ -93,6 +93,60 @@ def test_only_a_system_administrator_creates_accounts(api, db):
 def test_the_template_offers_the_account_roles_column(api):
     raw = api.client.get("/staff/import-template.xlsx", headers={"Authorization": f"Bearer {api.token('admin')}"}).content
     wb = load_workbook(io.BytesIO(raw))
-    assert [c.value for c in wb["Roster"][1]][-1] == "account_roles"
+    assert [c.value for c in wb["Roster"][1]][-2:] == ["account_roles", "create_account"]
+    assert [row[1] for row in wb["Accepted values"].iter_rows(values_only=True) if row[0] == "create_account"] == ["YES", "NO"]
     accepted = [row[1] for row in wb["Accepted values"].iter_rows(values_only=True) if row[0] == "account_roles"]
     assert accepted == ["CTC_IN_CHARGE", "FACILITY_IN_CHARGE", "CTC_IN_CHARGE + FACILITY_IN_CHARGE"]
+
+
+def test_account_roles_accept_the_names_people_write():
+    import pytest
+    from backend.core.roles import FACILITY_IN_CHARGE, SUPERVISOR
+    from backend.services.roster_accounts import roles_from_cell
+    for cell in ("CTC_IN_CHARGE", "CTC In-Charge", "ctc incharge", "CTC In‑Charge"):
+        assert roles_from_cell(cell, 1) == [SUPERVISOR]
+    for cell in ("CTC_IN_CHARGE + FACILITY_IN_CHARGE", "Facility In-Charge, CTC In-Charge", "CTC In-Charge and Facility in charge"):
+        assert sorted(roles_from_cell(cell, 1)) == sorted([SUPERVISOR, FACILITY_IN_CHARGE])
+    assert roles_from_cell("", 1) == [] and roles_from_cell(None, None) == []
+    with pytest.raises(ValueError, match="Unknown account role 'Doctor'"):
+        roles_from_cell("Doctor", 1)
+    with pytest.raises(ValueError, match="needs the facility"):
+        roles_from_cell("CTC In-Charge", None)
+
+
+PICK_HEAD = ("first_name,middle_name,last_name,phone,id_type,id_number,tin_number,cadre,occupation,region,district,ward,facility,"
+             "section,start_date,account_roles,create_account\n")
+
+
+def _pick_row(first, last, phone, choice, nida=True, roles=""):
+    number = national_id()["id_number"] if nida else ""
+    return (f"{first},,{last},{phone},{'NIDA' if nida else ''},{number},,HCP,Nurse,Lindi,Lindi Urban,Mikumbi,"
+            f"Police Dispensary,OPD,2026-12-01,{roles},{choice}\n")
+
+
+def test_the_create_account_column_picks_who_gets_an_account(api, db):
+    rows = (_pick_row("Pick", "Yes", "0780 587 041", "YES")
+            + _pick_row("Pick", "No", "0780 587 042", "NO")
+            + _pick_row("Pick", "Blank", "0780 587 043", "")
+            + _pick_row("Pick", "Ndiyo", "0780 587 044", "Ndiyo", nida=False)
+            + _pick_row("Pick", "Maybe", "0780 587 045", "maybe"))
+    # Without the tick box only the rows marked YES get an account; a person without NIDA or TIN is still imported.
+    result = api.call("POST", "/staff/import", "admin", files={"file": ("pick.csv", PICK_HEAD + rows, "text/csv")},
+                      data={"enrollment_source": "ROSTER_IMPORT"}, expect=201)
+    assert result["created_count"] == 4 and [e["line"] for e in result["errors"]] == [6]
+    assert "create_account must be YES or NO" in result["errors"][0]["error"]
+    assert sorted(a["username"] for a in result["accounts"]) == ["pick.ndiyo", "pick.yes"] and result["accounts_file"]
+    assert db.query(Staff).filter_by(verified_phone="+255780587044").one().id_number is None
+    # With the tick box, a blank row gets one too, but NO still means no account.
+    again = api.call("POST", "/staff/import", "admin", files={"file": ("pick.csv", PICK_HEAD + rows, "text/csv")},
+                     data={"enrollment_source": "ROSTER_IMPORT", "create_accounts": "true"}, expect=201)
+    assert [a["username"] for a in again["accounts"]] == ["pick.blank"]
+    assert db.query(Staff).filter_by(verified_phone="+255780587042").one().user_id is None
+
+
+def test_only_a_system_administrator_creates_accounts_from_the_column(api, db):
+    rows = _pick_row("Central", "Asks", "0780 587 051", "YES") + _pick_row("Central", "Plain", "0780 587 052", "")
+    result = api.call("POST", "/staff/import", "central1", files={"file": ("pick.csv", PICK_HEAD + rows, "text/csv")},
+                      data={"enrollment_source": "ROSTER_IMPORT"}, expect=201)
+    assert result["created_count"] == 1 and "Only a system administrator" in result["errors"][0]["error"]
+    assert "accounts" not in result

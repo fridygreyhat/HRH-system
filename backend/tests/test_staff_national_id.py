@@ -63,13 +63,16 @@ def test_an_id_is_added_to_an_existing_record_and_cannot_be_removed(api, db):
     assert api.get(f"/staff/{created['id']}", "central1")["id_number"] == "19770707-11111-22222-33"
 
 
-def test_roster_import_needs_the_id_for_new_people_only(api, db):
-    head = "first_name,last_name,phone,cadre,region,start_date,id_type,id_number\n"
-    rows = ("Roster,WithId,0799 000 601,CHW,Iringa,2023-01-01,NIDA,19800808-12121-34343-56\n"
-            "Roster,NoId,0799 000 602,CHW,Iringa,2023-01-01,,\n")
+def test_roster_import_takes_people_without_an_id_but_checks_any_id_given(api, db):
+    head = "first_name,last_name,phone,cadre,region,start_date,id_type,id_number,tin_number\n"
+    rows = ("Roster,WithId,0799 000 601,CHW,Iringa,2023-01-01,NIDA,19800808-12121-34343-56,\n"
+            "Roster,NoId,0799 000 602,CHW,Iringa,2023-01-01,,,\n"
+            "Roster,BadId,0799 000 603,CHW,Iringa,2023-01-01,NIDA,123,\n")
     result = api.call("POST", "/staff/import", "central1", files={"file": ("roster.csv", head + rows, "text/csv")}, expect=201)
-    assert (result["created_count"], result["error_count"]) == (1, 1)
-    assert "National ID (NIDA) or Voter ID" in result["errors"][0]["error"]
+    assert (result["created_count"], result["error_count"]) == (2, 1)
+    assert result["errors"][0]["line"] == 4 and "20-digit" in result["errors"][0]["error"]
+    no_id = db.query(Staff).filter_by(verified_phone="+255799000602").one()
+    assert no_id.id_number is None and no_id.tin_number is None
     # Someone already registered without an ID: the roster fills it in; a different one is refused.
     person = db.query(Staff).filter_by(verified_phone="+255799000601").one()
     person.id_type = person.id_number = None

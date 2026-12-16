@@ -30,8 +30,8 @@ GUIDE = {  # column: (what to enter, example)
     "last_name": ("Last name (surname).", "Mwakyusa"),
     "phone": ("Mobile number. It identifies the person: a number already registered moves that person to the "
               "place on this row instead of adding someone new. Spaces and dashes are ignored.", "0712345678"),
-    "id_type": ("Identity document: NIDA for the National ID, VOTER for the Voter ID. Required for a person not yet "
-                "registered.", "NIDA"),
+    "id_type": ("Identity document: NIDA for the National ID, VOTER for the Voter ID. Leave blank with id_number if the "
+                "person has no number yet; add it later on their staff record.", "NIDA"),
     "id_number": ("The ID number as on the card. NIDA: 20 digits (dashes optional). Voter ID: letters and digits as "
                   "printed. One number belongs to one person only.", "19900101-12345-12345-12"),
     "tin_number": ("Taxpayer Identification Number (TIN), 9 digits, if the person has one. Leave blank otherwise.", "123-456-789"),
@@ -49,8 +49,11 @@ GUIDE = {  # column: (what to enter, example)
     "section": ("Section code, for cadres that work in a facility section.", ""),
     "organization": ("The CSO that engages and pays this person, spelled as in Accepted values.", ""),
     "start_date": ("Start date as YYYY-MM-DD (year-month-day).", "2026-09-26"),
+    "create_account": ("YES to create this person's sign-in account now, NO to leave it for later. A blank cell follows "
+                       "the 'Also create a sign-in account' tick box on the import page. Accounts are created by a system "
+                       "administrator.", "YES"),
     "account_roles": ("Only for a facility's in-charge, when the import also creates sign-in accounts: CTC_IN_CHARGE, "
-                      "FACILITY_IN_CHARGE, or both. They then approve timesheets at their own facility as well as "
+                      "FACILITY_IN_CHARGE, or both (written as CTC In-Charge or Facility In-Charge also works). They then approve timesheets at their own facility as well as "
                       "recording their own. Leave blank for everyone else.", "CTC_IN_CHARGE"),
 }
 
@@ -122,6 +125,7 @@ def build_template(db: Session, region_ids: Optional[set[int]]) -> bytes:
         "section": [s.code for s in sections],
         "organization": [o.name for o in orgs],
         "account_roles": ACCOUNT_ROLE_CHOICES,
+        "create_account": ["YES", "NO"],
     }
     for list_index, (column, values) in enumerate(choices.items(), start=1):
         letter = get_column_letter(list_index)
@@ -147,23 +151,25 @@ def build_template(db: Session, region_ids: Optional[set[int]]) -> bytes:
         "Choose cadre, region, section and organization from the dropdowns. Place names must match Accepted values.",
         "Upload this file under Staff > Import an approved roster, choosing Roster import or Engagement list.",
         "Each row is checked on its own: rows with a problem are listed by line number and the rest are imported.",
-        "A system administrator can tick 'Also create a sign-in account' to give each new person a login; "
-        "account_roles then makes a facility's in-charge an approver there.",
+        "National ID (NIDA) and TIN are optional: leave them blank if you do not have them yet.",
+        "Pick who gets a sign-in account in the create_account column (YES or NO). A system administrator can also tick "
+        "'Also create a sign-in account' for every row left blank. account_roles makes a facility's in-charge an approver there.",
     ):
         guide.append([line])
     guide.append([])
     guide.append(["Column", "Required", "What to enter", "Example"])
+    table_start = guide.max_row + 1
     for cell in guide[guide.max_row]:
         cell.font = Font(bold=True)
     for column in ROSTER_COLUMNS:
         text, example = GUIDE[column]
-        required = "Yes" if column in ROSTER_REQUIRED else "New staff" if column in ("id_type", "id_number") else "No"
+        required = "Yes" if column in ROSTER_REQUIRED else "No"
         guide.append([column, required, text, example])
     guide.column_dimensions["A"].width = 18
     guide.column_dimensions["B"].width = 10
     guide.column_dimensions["C"].width = 90
     guide.column_dimensions["D"].width = 14
-    for row in guide.iter_rows(min_row=10):
+    for row in guide.iter_rows(min_row=table_start):
         row[2].alignment = Alignment(wrap_text=True, vertical="top")
 
     accepted = wb.create_sheet("Accepted values")
@@ -185,6 +191,8 @@ def build_template(db: Session, region_ids: Optional[set[int]]) -> bytes:
         accepted.append(["organization", o.name, "", "", ""])
     for choice in ACCOUNT_ROLE_CHOICES:
         accepted.append(["account_roles", choice, "with a sign-in account", "", "needs the facility on the row"])
+    accepted.append(["create_account", "YES", "create the sign-in account now", "", ""])
+    accepted.append(["create_account", "NO", "no account yet", "", ""])
     for row in places:
         accepted.append(list(row))
     for row in accepted.iter_rows(min_row=2):
