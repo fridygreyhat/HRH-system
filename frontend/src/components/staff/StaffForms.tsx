@@ -130,7 +130,7 @@ export function CreateStaffModal({ cadres, onClose, onCreated }: { cadres: Cadre
       setError(payment);
       return;
     }
-    const identity = identityPayload(nationalId.id_type, nationalId.id_number);
+    const identity = identityPayload(nationalId.id_type, nationalId.id_number, false);
     if (typeof identity === 'string') {
       setError(identity);
       setStep(0);
@@ -164,7 +164,7 @@ export function CreateStaffModal({ cadres, onClose, onCreated }: { cadres: Cadre
       setError(FACILITY_STAFF_TYPE_MESSAGE);
       return;
     }
-    const identity = step === 0 ? identityPayload(nationalId.id_type, nationalId.id_number) : null;
+    const identity = step === 0 ? identityPayload(nationalId.id_type, nationalId.id_number, false) : null;
     if (typeof identity === 'string') {
       setError(identity);
       return;
@@ -221,7 +221,7 @@ export function CreateStaffModal({ cadres, onClose, onCreated }: { cadres: Cadre
             <Field label="Mobile phone (required)" hint={TZ_MOBILE_HINT}>
               <input type="tel" value={f.verified_phone} onChange={set('verified_phone')} required pattern={TZ_MOBILE_INPUT_PATTERN} autoComplete="off" />
             </Field>
-            <NationalIdFields value={nationalId} onChange={setNationalId} />
+            <NationalIdFields value={nationalId} onChange={setNationalId} required={false} />
             <Field label="Employment start date (required)">
               <input type="date" value={f.employment_start_date} onChange={set('employment_start_date')} required />
             </Field>

@@ -17,7 +17,7 @@ export function NationalIdFields({ value, onChange, required = true, disabled }:
   disabled?: boolean;
 }) {
   const chosen = ID_TYPES.find((t) => t.value === value.id_type);
-  const mark = required ? ' (required)' : '';
+  const mark = required ? ' (required)' : ' (optional)';
   return (
     <>
       <Field label={`ID type${mark}`} hint="National ID (NIDA) or Voter ID">

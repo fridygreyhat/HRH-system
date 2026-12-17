@@ -16,13 +16,14 @@ test('registration needs the ID type and number; an edit without an ID on file m
   expect(identityPayload('NIDA', '19900101123451234512')).toEqual({ id_type: 'NIDA', id_number: '19900101-12345-12345-12' });
 });
 
-test('a new health worker account is not sent without the ID', () => {
+test('a new health worker may be registered without an ID, but an ID given must be valid', () => {
   const worker = {
     ...emptyHealthWorker(), cadre_id: '1', cadre_code: 'CHW', occupation: 'CHW (HIV + TB)', first_name: 'Christina', last_name: 'Mafie',
     pay: { tin_number: '100 200 302', bank_name: 'NMB', bank_account_number: '40100200302' },
     assignment: { ...emptyHealthWorker().assignment, region_id: '22' },
   };
-  expect(healthWorkerPayload(worker, '0755123501')).toBe(ID_REQUIRED_MESSAGE);
+  expect(healthWorkerPayload(worker, '0755123501').staff).toMatchObject({ id_type: null, id_number: null });
+  expect(healthWorkerPayload({ ...worker, national_id: { id_type: 'NIDA', id_number: '12345' } }, '0755123501')).toBe(NIDA_MESSAGE);
   const sent = healthWorkerPayload({ ...worker, national_id: { id_type: 'VOTER', id_number: 't-1000-1234-567' } }, '0755123501');
   expect(sent.staff).toMatchObject({ id_type: 'VOTER', id_number: 'T-1000-1234-567' });
 });

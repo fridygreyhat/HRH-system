@@ -31,5 +31,5 @@ test('government facility staff are registered without TIN or bank details', () 
   expect(healthWorkerPayload(gov, '0755123504').staff).toMatchObject({
     facility_staff_type: 'GOVERNMENT', tin_number: null, bank_name: null, bank_account_number: null });
   const project = { ...gov, facility_staff_type: 'PROJECT' };
-  expect(healthWorkerPayload(project, '0755123504')).toMatch(/TIN, bank name, bank account number/);
+  expect(healthWorkerPayload(project, '0755123504')).toMatch(/bank name, bank account number/);
 });

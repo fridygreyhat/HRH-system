@@ -316,8 +316,10 @@ def new_staff_record(db: Session, current: CurrentUser, body: StaffCreate) -> St
     assignment = _assignment_columns(db, body.assignment)
     if db.query(Staff).filter(Staff.verified_phone.in_(same_number(body.verified_phone))).first():
         raise HTTPException(status_code=409, detail="A staff member with this phone already exists. Use a rotation instead of creating a second identity.")
-    body.id_type, body.id_number = reg.checked_identity(db, body.id_type, body.id_number, None, required=True)
-    missing = [label for label, value in (("TIN", body.tin_number), ("bank name", body.bank_name),
+    # The National ID (or Voter ID) and the TIN are optional: they can be added on the staff record later. A number that
+    # is given must be valid and belong to no one else.
+    body.id_type, body.id_number = reg.checked_identity(db, body.id_type, body.id_number, None, required=False)
+    missing = [label for label, value in (("bank name", body.bank_name),
                                           ("bank account number", body.bank_account_number)) if not value]
     if missing and body.facility_staff_type != "GOVERNMENT":  # Government facility staff are paid for Services only
         raise HTTPException(status_code=422, detail=f"A provider is registered with their {', '.join(missing)}: the CSO pays salaries into this bank account.")

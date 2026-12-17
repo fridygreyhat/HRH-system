@@ -1,4 +1,4 @@
-"""Registering each kind of account: providers with their TIN and bank details; each office role with what it works on."""
+"""Registering each kind of account: providers with their bank details (TIN optional); each office role with what it works on."""
 import itertools
 
 from backend.models import Staff, User, UserReviewCadre, UserScope
@@ -18,19 +18,28 @@ def office(api, username, roles, scopes=(), cadres=(), expect=None):
         "phone": phone(), "roles": roles, "scopes": list(scopes), "review_cadre_ids": list(cadres)}, expect=expect)
 
 
-def test_a_provider_is_registered_with_tin_bank_name_and_account_number(api, db):
-    base = {**_staff(api, "CHW", phone(), "MOBILE_WALLET"), **national_id()}
+def test_a_provider_is_registered_with_bank_name_and_account_number_tin_optional(api, db):
+    base = {**_staff(api, "CHW", phone(), "MOBILE_WALLET"), **national_id(),
+            "tin_number": None, "bank_name": None, "bank_account_number": None}
     for path, payload in (("/staff", base), ("/admin/users", {"username": "no.bank", "password": "Strong-pass-123",
                                                                "full_name": "No Bank", "phone": base["verified_phone"],
                                                                "roles": ["PROVIDER"], "staff": base})):
         refused = api.call("POST", path, "central1" if path == "/staff" else "admin", json=payload, expect=422)
-        assert "TIN, bank name, bank account number" in str(refused)
+        assert "bank name, bank account number" in str(refused) and "TIN" not in str(refused)
     api.call("POST", "/staff", "central1", json={**base, "tin_number": "200 300 401", "bank_name": "CRDB",
                                                   "bank_account_number": "12"}, expect=422)  # not an account number
     created = api.call("POST", "/staff", "central1", json={**base, "tin_number": "200 300 401", "bank_name": " CRDB ",
                                                             "bank_account_number": "0152 2789 4400"}, expect=201)
     staff = db.get(Staff, created["id"])
     assert (staff.tin_number, staff.bank_name, staff.bank_account_number) == ("200-300-401", "CRDB", "015227894400")
+    # No TIN yet: registered, and it can be added on the staff record later. A bad or repeated TIN is still refused.
+    no_tin = api.call("POST", "/staff", "central1", json={**base, "verified_phone": phone(), **national_id(),
+                                                           "bank_name": "NMB", "bank_account_number": "40100200999"}, expect=201)
+    assert db.get(Staff, no_tin["id"]).tin_number is None
+    api.call("POST", "/staff", "central1", json={**base, "verified_phone": phone(), **national_id(), "tin_number": "1234",
+                                                  "bank_name": "NMB", "bank_account_number": "40100200998"}, expect=422)
+    api.call("POST", "/staff", "central1", json={**base, "verified_phone": phone(), **national_id(), "tin_number": "200 300 401",
+                                                  "bank_name": "NMB", "bank_account_number": "40100200997"}, expect=409)
     # The CSO's salary file reads these as complete bank details (the branch is not asked for).
     from backend.services import provider_payment_details as pd
     assert pd.details(staff)["bank_name"] == "CRDB" and pd.details(staff)["bank_account_number"] == "015227894400"

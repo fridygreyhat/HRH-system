@@ -1,4 +1,4 @@
-"""A health worker is registered with their National ID (NIDA) or Voter ID; one number belongs to one person only."""
+"""A health worker may be registered with their National ID (NIDA) or Voter ID; one number belongs to one person only."""
 import pytest
 
 from backend.core.national_id import id_number, identity
@@ -20,11 +20,13 @@ def test_numbers_are_checked_and_kept_in_one_form():
             identity(kind, number, required=True)
 
 
-def test_registration_needs_the_id_and_refuses_a_number_already_used(api, db):
+def test_registration_takes_no_id_but_refuses_a_wrong_or_used_number(api, db):
     body = {**_staff(api, "CHW", "0755 301 701", "MOBILE_WALLET"), "occupation": "CHW (HIV + TB)"}
-    missing = api.post("/staff", "central1", {**body, "id_type": None, "id_number": None}, expect=422)
-    assert "National ID (NIDA) or Voter ID" in str(missing)
+    without = api.post("/staff", "central1", {**body, "verified_phone": "0755 301 709", "id_type": None, "id_number": None},
+                       expect=201)
+    assert (db.get(Staff, without["id"]).id_type, db.get(Staff, without["id"]).id_number) == (None, None)
     assert "20-digit" in str(api.post("/staff", "central1", {**body, "id_type": "NIDA", "id_number": "1234"}, expect=422))
+    assert api.post("/staff", "central1", {**body, "id_type": None, "id_number": "19850505222223333399"}, expect=422)
     created = api.post("/staff", "central1", {**body, "id_type": "NIDA", "id_number": "19850505 22222 33333 44"}, expect=201)
     record = db.get(Staff, created["id"])
     assert (record.id_type, record.id_number) == ("NIDA", "19850505-22222-33333-44")
