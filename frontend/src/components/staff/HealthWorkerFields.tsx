@@ -103,7 +103,7 @@ export function healthWorkerPayload(v: HealthWorkerValue, phone: string): Health
   if (!v.occupation.trim()) return 'Choose the position, e.g. Clinical Officer or Facility Data Clerk.';
   const hcp = isHcp(v.cadre_code);
   if (hcp && !v.facility_staff_type) return FACILITY_STAFF_TYPE_MESSAGE;
-  const identity = identityPayload(v.national_id.id_type, v.national_id.id_number);
+  const identity = identityPayload(v.national_id.id_type, v.national_id.id_number, false);
   if (typeof identity === 'string') return identity;
   if (!v.assignment.region_id) return 'Choose the region where this health worker is placed.';
   if (!v.employment_start_date) return 'Enter the employment start date.';
@@ -225,7 +225,7 @@ export function HealthWorkerFields({
                 <FacilityStaffTypeField name="worker_facility_staff_type" value={value.facility_staff_type} onChange={(v) => set({ facility_staff_type: v })} />
               </div>
             )}
-            <NationalIdFields value={value.national_id} onChange={(national_id) => set({ national_id })} disabled={disabled} />
+            <NationalIdFields value={value.national_id} onChange={(national_id) => set({ national_id })} disabled={disabled} required={false} />
             <Field label="Employment start date *">
               <input type="date" value={value.employment_start_date} onChange={text('employment_start_date')} />
             </Field>
