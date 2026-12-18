@@ -49,6 +49,11 @@ GUIDE = {  # column: (what to enter, example)
     "section": ("Section code, for cadres that work in a facility section.", ""),
     "organization": ("The CSO that engages and pays this person, spelled as in Accepted values.", ""),
     "start_date": ("Start date as YYYY-MM-DD (year-month-day).", "2026-09-26"),
+    "bank_name": ("The bank the CSO pays this person's salary or allowance into, with bank_account. Leave both blank for "
+                  "Government facility staff, or to add them later on the staff record.", "CRDB Bank"),
+    "bank_account": ("The bank account number, digits only as on the bank statement (6 to 34 digits).", "0152278944000"),
+    "username": ("Only when create_account is YES: the sign-in name to use (letters, digits, dots, dashes). Leave blank "
+                 "to make one from the name, like amina.mwakyusa.", "amina.mwakyusa"),
     "create_account": ("YES to create this person's sign-in account now, NO to leave it for later. A blank cell follows "
                        "the 'Also create a sign-in account' tick box on the import page. Accounts are created by a system "
                        "administrator.", "YES"),

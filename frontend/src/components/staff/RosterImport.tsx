@@ -157,9 +157,10 @@ export function RosterImport() {
                 {' '}Also create a sign-in account for every row whose create_account cell is blank
               </label>
               <p className="muted small">
-                Pick people one by one in the file's create_account column: YES creates their account, NO leaves it for later. Each account gets a
-                username like amina.mwakyusa and a temporary password, shown once with an Excel download. The account_roles column makes a
-                facility's in-charge an approver there. National ID and TIN may be left blank.
+                Pick people one by one in the file's create_account column: YES creates their account, NO leaves it for later. Each account gets
+                the username in the file's username column, or one like amina.mwakyusa, and its own temporary password, shown once with an Excel
+                download. The account_roles column makes a facility's in-charge an approver there. National ID and TIN may be left blank; bank_name
+                and bank_account save the person's bank details.
               </p>
             </div>
           )}

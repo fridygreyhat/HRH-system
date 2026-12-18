@@ -241,7 +241,8 @@ def exit_staff(db: Session, current: CurrentUser, staff: Staff, end_date: date, 
 
 
 ROSTER_COLUMNS = ["first_name", "middle_name", "last_name", "phone", "id_type", "id_number", "tin_number", "cadre", "occupation", "facility_staff_type", "salary_scale", "region",
-                  "district", "ward", "facility", "community_area", "section", "organization", "start_date", "account_roles", "create_account"]
+                  "district", "ward", "facility", "community_area", "section", "organization", "start_date", "bank_name", "bank_account",
+                  "username", "account_roles", "create_account"]
 ROSTER_REQUIRED = ["first_name", "last_name", "phone", "cadre", "region", "start_date"]
 
 
@@ -254,6 +255,15 @@ def facility_for_name(db: Session, ward_id: int, name: str) -> Facility:
         db.add(facility)
         db.flush()
     return facility
+
+
+def _bank_cells(row) -> Optional[tuple[str, str]]:
+    """A row's bank_name and bank_account: both or neither. The account keeps its digits only."""
+    from ..core.bank import account_number, bank_text
+    name, account = bank_text(str(row.get("bank_name") or "")), account_number(row.get("bank_account"))
+    if bool(name) != bool(account):
+        raise ValueError("Give bank_name and bank_account together, or leave both blank")
+    return (name, account) if name else None
 
 
 def _staff_type_cell(value: Optional[str]) -> Optional[str]:
@@ -346,6 +356,7 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                 # that is given must be valid and belong to no one else.
                 id_kind, id_no = checked_identity(db, row.get("id_type"), row.get("id_number"), staff.id if staff else None,
                                                   required=False)
+                bank = _bank_cells(row)
                 if staff:
                     current_row = db.query(StaffAssignment).filter(StaffAssignment.staff_id == staff.id, StaffAssignment.end_date.is_(None)).first()
                     # A regional admin may only change people who currently work in their own region.
@@ -366,6 +377,15 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                         staff.id_type, staff.id_number = id_kind, id_no
                         system_audit.record(db, current, "staff", staff.id, "update", after=mask_payment_fields({"id_type": id_kind, "id_number": id_no}),
                                             reason=f"Roster import {filename} line {line_no}")
+                    if bank and (staff.bank_name, staff.bank_account_number) != bank:
+                        if outside:
+                            raise ValueError("This phone belongs to a staff member outside your administrative region")
+                        if staff.bank_account_number:  # a change is made on the staff record, where it is audited with a reason
+                            raise ValueError("This person already has different bank details on file; change them on their staff record")
+                        staff.bank_name, staff.bank_account_number = bank  # bank details given for someone who had none
+                        system_audit.record(db, current, "staff", staff.id, "update",
+                                            after=mask_payment_fields({"bank_name": bank[0], "bank_account_number": bank[1]}),
+                                            reason=f"Roster import {filename} line {line_no}")
                     if current_row and all(getattr(current_row, k) == v for k, v in assignment.items()):
                         pass  # same place
                     else:
@@ -381,6 +401,8 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                         last_name=row["last_name"].strip(),
                         verified_phone=phone,
                         tin_number=tin,
+                        bank_name=bank[0] if bank else None,
+                        bank_account_number=bank[1] if bank else None,
                         id_type=id_kind,
                         id_number=id_no,
                         occupation=(row.get("occupation") or "").strip() or None,
@@ -402,7 +424,8 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                         raise ValueError("Only a system administrator can create sign-in accounts. Leave create_account "
                                          "blank or NO, or ask a system administrator to import this row")
                     roles = roster_accounts.roles_from_cell(row.get("account_roles"), assignment["facility_id"])
-                    made = roster_accounts.create(db, current, staff, roles, assignment["facility_id"], usernames, filename, line_no)
+                    made = roster_accounts.create(db, current, staff, roles, assignment["facility_id"], usernames, filename, line_no,
+                                                  username=row.get("username"))
             if outcome == "created":
                 result.created_count += 1
             elif outcome == "updated":

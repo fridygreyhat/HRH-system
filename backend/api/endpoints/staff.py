@@ -40,7 +40,6 @@ class AssignmentIn(BaseModel):
     organization_id: Optional[int] = None
 
 
-ACCOUNT_NUMBER = re.compile(r"^[0-9]{6,34}$")  # as on the provider's own payment-details form
 
 
 class StaffCreate(BaseModel):
@@ -76,10 +75,8 @@ class StaffCreate(BaseModel):
     @field_validator("bank_account_number")
     @classmethod
     def account_number(cls, value):
-        digits = re.sub(r"[\s\-]", "", value or "")
-        if digits and not ACCOUNT_NUMBER.fullmatch(digits):
-            raise ValueError("Bank account number: 6 to 34 digits, as on the bank statement.")
-        return digits or None
+        from ...core.bank import account_number
+        return account_number(value)
     occupation: Optional[str] = Field(default=None, max_length=100)
     occupation_other: Optional[str] = Field(default=None, max_length=100)
     # HCP only, and required for an HCP: GOVERNMENT or PROJECT facility staff

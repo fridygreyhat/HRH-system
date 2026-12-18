@@ -150,3 +150,51 @@ def test_only_a_system_administrator_creates_accounts_from_the_column(api, db):
                       data={"enrollment_source": "ROSTER_IMPORT"}, expect=201)
     assert result["created_count"] == 1 and "Only a system administrator" in result["errors"][0]["error"]
     assert "accounts" not in result
+
+
+BANK_HEAD = ("first_name,middle_name,last_name,phone,cadre,occupation,region,district,ward,facility,section,start_date,"
+             "bank_name,bank_account,username,create_account\n")
+
+
+def _bank_row(first, last, phone, bank="", account="", username=""):
+    return (f"{first},,{last},{phone},HCP,Nurse,Lindi,Lindi Urban,Mikumbi,Police Dispensary,OPD,2026-12-01,"
+            f"{bank},{account},{username},YES\n")
+
+
+def _bank_import(api, rows):
+    return api.call("POST", "/staff/import", "admin", files={"file": ("bank.csv", BANK_HEAD + rows, "text/csv")},
+                    data={"enrollment_source": "ROSTER_IMPORT"}, expect=201)
+
+
+def test_the_roster_brings_bank_details_and_a_chosen_username(api, db):
+    rows = (_bank_row("Bank", "Saved", "0780 587 061", "CRDB Bank", "0152 2789-44000", "BSaved")
+            + _bank_row("Bank", "None", "0780 587 062")
+            + _bank_row("Bank", "Half", "0780 587 063", "NMB", "")
+            + _bank_row("Bank", "Short", "0780 587 064", "NMB", "123")
+            + _bank_row("Bank", "Taken", "0780 587 065", "NMB", "40100200365", "bsaved")
+            + _bank_row("Bank", "Badname", "0780 587 066", "NMB", "40100200366", "b saved!"))
+    result = _bank_import(api, rows)
+    errors = {e["line"]: e["error"] for e in result["errors"]}
+    assert result["created_count"] == 2 and sorted(errors) == [4, 5, 6, 7], errors
+    assert "together" in errors[4] and "6 to 34 digits" in errors[5]
+    assert "already taken" in errors[6] and "use 3 to 60" in errors[7]
+    saved = db.query(Staff).filter_by(verified_phone="+255780587061").one()
+    assert (saved.bank_name, saved.bank_account_number) == ("CRDB Bank", "015227894400" + "0")
+    none = db.query(Staff).filter_by(verified_phone="+255780587062").one()
+    assert (none.bank_name, none.bank_account_number) == (None, None)
+    usernames = {a["name"]: a["username"] for a in result["accounts"]}
+    assert usernames == {"Bank Saved": "bsaved", "Bank None": "bank.none"}
+    from backend.services import provider_payment_details as pd
+    assert pd.details(saved)["bank_account_number"] == "0152278944000"
+    # The audit never keeps the full account number.
+    from backend.models import AuditEvent
+    assert "0152278944000" not in str([e.after for e in db.query(AuditEvent).filter_by(entity_type="staff", entity_id=str(saved.id))])
+
+    # Uploading again fills in bank details for someone who had none, but never overwrites ones on file.
+    again = _bank_import(api, _bank_row("Bank", "None", "0780 587 062", "NMB", "40100200362")
+                         + _bank_row("Bank", "Saved", "0780 587 061", "NMB", "40100200361"))
+    assert [e["line"] for e in again["errors"]] == [3] and "different bank details" in again["errors"][0]["error"]
+    db.expire_all()
+    assert db.query(Staff).filter_by(verified_phone="+255780587062").one().bank_account_number == "40100200362"
+    assert db.query(Staff).filter_by(verified_phone="+255780587061").one().bank_name == "CRDB Bank"
+    assert not again.get("accounts")  # both already have accounts

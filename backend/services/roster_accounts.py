@@ -83,14 +83,34 @@ def username_for(db, staff, taken: set) -> str:
     return candidate
 
 
-def create(db, current, staff, roles: list[str], facility_id, taken: set, filename: str, line_no: int) -> dict:
-    """A provider account for this staff member (who has none), with any in-charge roles scoped to their facility."""
+USERNAME = re.compile(r"^[a-z0-9][a-z0-9._-]{2,59}$")
+
+
+def chosen_username(db, value, taken: set):
+    """The row's username cell, in lower case: 3 to 60 letters, digits, dots, dashes or underscores, and still free.
+    A blank cell gives None (the name-based username is used)."""
+    name = str(value or "").strip().lower()
+    if not name:
+        return None
+    if not USERNAME.fullmatch(name):
+        raise ValueError(f"Username '{str(value).strip()}': use 3 to 60 letters, digits, dots, dashes or underscores, "
+                         "starting with a letter or digit")
+    if name in taken or db.query(User.id).filter(func.lower(User.username) == name).first():
+        raise ValueError(f"Username '{name}' is already taken. Choose another, or leave the cell blank")
+    taken.add(name)
+    return name
+
+
+def create(db, current, staff, roles: list[str], facility_id, taken: set, filename: str, line_no: int,
+           username=None) -> dict:
+    """A provider account for this staff member (who has none), with any in-charge roles scoped to their facility.
+    The row's username is used when given; otherwise one is made from the name."""
     clash = db.query(User).filter(User.phone.in_(same_number(staff.verified_phone))).first()
     if clash:
         raise ValueError(f"No account made: this phone already belongs to the account '{clash.username}'. "
                          "Link that account to the staff record instead")
     password = temporary_password()
-    user = User(username=username_for(db, staff, taken), hashed_password=hash_password(password),
+    user = User(username=chosen_username(db, username, taken) or username_for(db, staff, taken), hashed_password=hash_password(password),
                 full_name=staff.legal_name, phone=staff.verified_phone, must_change_password=True)
     db.add(user)
     db.flush()
