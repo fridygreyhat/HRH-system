@@ -496,7 +496,7 @@ function ManageUser({ user, roles, onChanged, onDeleted }: {
     const u = await deactivateAction.run(() => api.post<AdminUser>(`/admin/users/${user.id}/unlock`));
     if (u) {
       onChanged(u);
-      setDone({ part: 'status', msg: `${user.username} was unlocked and can sign in again.` });
+      setDone({ part: 'status', msg: `${user.username} was unlocked and the failed sign-ins were cleared: they can sign in again from any device.` });
     }
   };
 
@@ -618,14 +618,20 @@ function ManageUser({ user, roles, onChanged, onDeleted }: {
         </div>
       </form>
 
-      {(user.is_locked || !user.is_active) && (
+      {(user.is_locked || !!user.failed_signins || !user.is_active) && (
         <div className="stack card">
-          <h3>{user.is_locked ? 'Locked account' : 'Deactivated account'}</h3>
+          <h3>{user.is_locked ? 'Locked account' : user.is_active ? 'Failed sign-ins' : 'Deactivated account'}</h3>
+          {!user.is_locked && !!user.failed_signins && (
+            <p className="muted small">
+              {user.failed_signins} wrong password{user.failed_signins === 1 ? '' : 's'} in the last few minutes. Enough from one phone or
+              computer blocks it for a while. Clear them to let {user.username} try again now, or set a new password below.
+            </p>
+          )}
           <Alert>{deactivateAction.error}</Alert>
           <div className="row">
-            {user.is_locked && (
+            {(user.is_locked || !!user.failed_signins) && (
               <button className="btn btn-primary" onClick={unlock} disabled={deactivateAction.busy}>
-                Unlock
+                {user.is_locked ? 'Unlock' : 'Clear failed sign-ins'}
               </button>
             )}
             {!user.is_active && (
@@ -695,7 +701,7 @@ export function UsersSection() {
       </div>
       <Alert kind="success">{notice}</Alert>
       <Alert>{rolesError}</Alert>
-      {hasRole(SUPER_ADMIN) && <AccountRecovery users={data} onReset={() => reload()} />}
+      {hasRole(SUPER_ADMIN) && <AccountRecovery users={data} onReset={() => reload()} onOpen={(id) => setSelectedId(id)} />}
       {data && (
         <KpiStrip
           label="User summary"

@@ -493,7 +493,20 @@ def login_failures(username: Optional[str] = None, limit: int = Query(100, ge=1,
         "locked": "Account temporarily locked after repeated failed sign-ins. Reset the password or unlock it.",
     }
     rows = query.order_by(AuditEvent.id.desc()).limit(max(1, min(limit, 500))).all()
+    names = {(row.after or {}).get("username", "") for row in rows}
+    accounts = {user.username: user for user in db.query(User).filter(User.username.in_(names))} if names else {}
+    pending = _recent_failures(db, list(accounts))
+    now = utcnow()
+
+    def account(name):
+        user = accounts.get(name)
+        if not user:
+            return {"user_id": None}
+        locked = bool(user.locked_until and user.locked_until > now)
+        return {"user_id": user.id, "full_name": user.full_name, "is_active": user.is_active, "is_locked": locked,
+                "failed_signins": pending.get(name, 0), "blocked": locked or pending.get(name, 0) > 0}
     return [{
+        **account((row.after or {}).get("username", "")),
         "id": row.id, "created_at": row.created_at, "username": (row.after or {}).get("username", ""),
         "reason": "locked" if row.action == "login_blocked" or (row.after or {}).get("locked")
                   else (row.after or {}).get("reason", "unknown"),
@@ -501,6 +514,20 @@ def login_failures(username: Optional[str] = None, limit: int = Query(100, ge=1,
             "locked" if row.action == "login_blocked" or (row.after or {}).get("locked")
             else (row.after or {}).get("reason"), "Sign-in failed. Review this account."),
     } for row in rows]
+
+
+def _recent_failures(db: Session, usernames: list[str]) -> dict[str, int]:
+    """Failed sign-ins inside the lockout window, per username (what can block a device or lock the account)."""
+    from datetime import timedelta
+    from sqlalchemy import func
+    from ...core.settings import get_setting
+    from ...models import LoginFailure
+    if not usernames:
+        return {}
+    since = utcnow() - timedelta(minutes=get_setting(db, "login_lockout_minutes"))
+    return dict(db.query(LoginFailure.username, func.count(LoginFailure.id))
+                .filter(LoginFailure.username.in_(usernames), LoginFailure.failed_at > since)
+                .group_by(LoginFailure.username).all())
 
 
 def _users_out(db: Session, users: list[User]) -> list[dict]:
@@ -514,11 +541,14 @@ def _users_out(db: Session, users: list[User]) -> list[dict]:
     for user_id, cadre_id in db.query(UserReviewCadre.user_id, UserReviewCadre.cadre_id).filter(UserReviewCadre.user_id.in_(ids)):
         cadres.setdefault(user_id, []).append(cadre_id)
     staff = dict(db.query(Staff.user_id, Staff.id).filter(Staff.user_id.in_(ids)).all())
+    failures = _recent_failures(db, [user.username for user in users])
     from ...services.notifications import phone_checks as latest_sms
     phone_checks = latest_sms(db, [user.phone for user in users])
     return [{
         **to_dict(user, exclude=("hashed_password", "session_version")),
         "is_locked": bool(user.locked_until and user.locked_until > utcnow()),
+        # Wrong passwords still counted against this username: enough from one phone or computer blocks it for a while.
+        "failed_signins": failures.get(user.username, 0),
         "roles": sorted(roles.get(user.id, [])),  # as granted; a super admin's other roles are implied
         "scopes": scopes.get(user.id, []),
         "review_cadre_ids": sorted(cadres.get(user.id, [])),
@@ -862,6 +892,8 @@ def reset_password(user_id: int, body: PasswordReset, db: Session = Depends(get_
     user.must_change_password = True
     user.password_changed_at = utcnow()
     user.failed_login_count, user.locked_until = 0, None
+    from ...models import LoginFailure
+    db.query(LoginFailure).filter(LoginFailure.username == user.username).delete()  # every device may try again
     system_audit.record(db, current, "user", user.id, "reset_password")
     from ...services import notifications
     notifications.enqueue(db, "PASSWORD_RESET", user, None, name=(user.full_name or user.username).split(" ")[0])

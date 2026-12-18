@@ -884,6 +884,8 @@ export interface AdminUser {
   preferred_language: Lang;
   is_active: boolean;
   is_locked: boolean;
+  /** Wrong passwords still counting against this username; enough from one device blocks it for a while. */
+  failed_signins?: number;
   must_change_password: boolean;
   last_login_at: string | null;
   roles: string[];

@@ -94,3 +94,33 @@ def test_bulk_reset_preserves_all_super_admins_and_revokes_other_sessions(api, c
         for uid, values in snapshot.items():
             db.query(User).filter_by(id=uid).update(values)
         db.commit()
+
+
+def test_a_device_blocked_after_wrong_passwords_can_be_cleared_or_reset(api, client):
+    user = api.post("/admin/users", "admin", {
+        "username": "recovery.blocked", "password": "Recovery-test-731",
+        "full_name": "Recovery blocked", "phone": "+255799998131", "roles": ["OVERSIGHT"],
+    })
+    wrong = lambda: client.post("/auth/login", data={"username": "recovery.blocked", "password": "Wrong-test-731"})
+    for _ in range(5):
+        wrong()
+    blocked = client.post("/auth/login", data={"username": "recovery.blocked", "password": "Recovery-test-731"})
+    assert blocked.status_code == 429  # this device waits; the account itself is not locked
+    listed = next(u for u in api.get("/admin/users", "admin") if u["id"] == user["id"])
+    assert listed["is_locked"] is False and listed["failed_signins"] == 5  # so the screen offers "Clear failed sign-ins"
+    row = api.get("/admin/login-failures?username=recovery.blocked", "admin")[0]
+    assert (row["user_id"], row["blocked"], row["is_locked"], row["failed_signins"]) == (user["id"], True, False, 5)
+
+    api.post(f"/admin/users/{user['id']}/unlock", "admin")
+    assert next(u for u in api.get("/admin/users", "admin") if u["id"] == user["id"])["failed_signins"] == 0
+    assert client.post("/auth/login", data={"username": "recovery.blocked", "password": "Recovery-test-731"}).status_code == 200
+
+    # A password reset also lets the blocked device try again.
+    for _ in range(5):
+        wrong()
+    api.call("POST", f"/admin/users/{user['id']}/reset-password", "admin", json={"new_password": "Temporary-test-731"}, expect=204)
+    assert api.get("/admin/login-failures?username=recovery.blocked", "admin")[0]["blocked"] is False
+    assert client.post("/auth/login", data={"username": "recovery.blocked", "password": "Temporary-test-731"}).status_code == 200
+    unknown = client.post("/auth/login", data={"username": "recovery.nobody", "password": "x"})
+    assert unknown.status_code == 400
+    assert api.get("/admin/login-failures?username=recovery.nobody", "admin")[0]["user_id"] is None
