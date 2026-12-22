@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '../../AuthContext';
 import { useApi } from '../../hooks';
 import { Assignment, Named, Organization, Section } from '../../types';
@@ -10,6 +10,11 @@ interface District extends Named {
 interface Ward extends Named {
   district_id: number;
 }
+interface FacilityOption extends Named {
+  ward_id: number;
+  hfr_code: string | null;
+  is_active: boolean;
+}
 interface CommunityArea extends Named {
   district_id: number | null;
   ward_id: number | null;
@@ -19,7 +24,7 @@ export interface AssignmentValue {
   region_id: string;
   district_id: string;
   ward_id: string;
-  /** Typed by hand; the server reuses the ward's facility with the same name or registers it. */
+  /** Picked from the ward's facilities or typed by hand; the server reuses the ward's facility with the same name or registers it. */
   facility_name: string;
   community_area_id: string;
   section: string;
@@ -75,8 +80,11 @@ export function assignmentPayload(v: AssignmentValue): AssignmentPayload {
   };
 }
 
+const OTHER_FACILITY = '__other__';
+const facilityLabel = (f: FacilityOption) => (f.hfr_code ? `${f.name} (HFR ${f.hfr_code})` : f.name);
+
 /**
- * Cascading region → district → ward pickers, a typed facility name, community area, section and implementing organization.
+ * Cascading region → council → ward → facility pickers (facilities show their HFR code; a facility not on the list is typed), community area, section and implementing organization.
  * Regional administrators only see the regions in their scope.
  */
 export function AssignmentFields({ value, onChange, showSection = true }: { value: AssignmentValue; onChange: (v: AssignmentValue) => void; showSection?: boolean }) {
@@ -84,6 +92,8 @@ export function AssignmentFields({ value, onChange, showSection = true }: { valu
   const regions = useApi<Named[]>('/admin/regions');
   const districts = useApi<District[]>('/admin/districts');
   const wards = useApi<Ward[]>('/admin/wards');
+  const facilities = useApi<FacilityOption[]>('/admin/facilities');
+  const [typingFacility, setTypingFacility] = useState(false);
   const areas = useApi<CommunityArea[]>('/admin/community-areas');
   const sections = useApi<Section[]>('/admin/sections');
   const orgs = useApi<Organization[]>('/admin/organizations');
@@ -92,12 +102,22 @@ export function AssignmentFields({ value, onChange, showSection = true }: { valu
   const regionList = (regions.data || []).filter((r) => !regionScope || regionScope.has(r.id));
   const districtList = (districts.data || []).filter((d) => String(d.region_id) === value.region_id);
   const wardList = (wards.data || []).filter((w) => String(w.district_id) === value.district_id);
+  const facilityList = (facilities.data || [])
+    .filter((f) => f.is_active && String(f.ward_id) === value.ward_id)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const typedName = value.facility_name.trim().toLowerCase();
+  const pickedFacility = facilityList.find((f) => f.name.toLowerCase() === typedName);
+  // Type the name when the ward has no listed facilities, when "Not on the list" is chosen, or for an unlisted saved name.
+  const typeFacility = !facilityList.length || typingFacility || (!!typedName && !pickedFacility);
   const areaList = (areas.data || []).filter(
     (a) => (value.ward_id && String(a.ward_id) === value.ward_id) || (!value.ward_id && value.district_id && String(a.district_id) === value.district_id),
   );
-  const loadError = [regions, districts, wards, areas, sections, orgs].map((r) => r.error).find(Boolean);
+  const loadError = [regions, districts, wards, facilities, areas, sections, orgs].map((r) => r.error).find(Boolean);
 
-  const set = (patch: Partial<AssignmentValue>) => onChange({ ...value, ...patch });
+  const set = (patch: Partial<AssignmentValue>) => {
+    if ('ward_id' in patch) setTypingFacility(false);
+    onChange({ ...value, ...patch });
+  };
 
   return (
     <div className="stack">
@@ -117,7 +137,7 @@ export function AssignmentFields({ value, onChange, showSection = true }: { valu
             ))}
           </select>
         </Field>
-        <Field label="District">
+        <Field label="Council (district)">
           <select
             value={value.district_id}
             onChange={(e) => set({ district_id: e.target.value, ward_id: '', facility_name: '', community_area_id: '' })}
@@ -141,16 +161,41 @@ export function AssignmentFields({ value, onChange, showSection = true }: { valu
             ))}
           </select>
         </Field>
-        <Field label="Facility name" hint={value.ward_id ? 'Use the full name.' : 'Choose the ward first.'}>
-          <input
-            value={value.facility_name}
-            onChange={(e) => set({ facility_name: e.target.value })}
-            disabled={!value.ward_id}
-            maxLength={255}
-            autoComplete="off"
-            placeholder={value.ward_id ? 'e.g. Mbezi Health Centre' : ''}
-          />
-        </Field>
+        {value.ward_id && facilityList.length > 0 && (
+          <Field label="Facility" hint="Listed with the HFR code.">
+            <select
+              value={typeFacility ? OTHER_FACILITY : pickedFacility?.name || ''}
+              onChange={(e) => {
+                const other = e.target.value === OTHER_FACILITY;
+                setTypingFacility(other);
+                onChange({ ...value, facility_name: other ? '' : e.target.value });
+              }}
+            >
+              <option value="">Select…</option>
+              {facilityList.map((f) => (
+                <option key={f.id} value={f.name}>
+                  {facilityLabel(f)}
+                </option>
+              ))}
+              <option value={OTHER_FACILITY}>Not on the list: type the name</option>
+            </select>
+          </Field>
+        )}
+        {typeFacility && (
+          <Field label="Facility name" hint={value.ward_id ? 'Use the full name.' : 'Choose the ward first.'}>
+            <input
+              value={value.facility_name}
+              onChange={(e) => {
+                setTypingFacility(true);
+                onChange({ ...value, facility_name: e.target.value });
+              }}
+              disabled={!value.ward_id}
+              maxLength={255}
+              autoComplete="off"
+              placeholder={value.ward_id ? 'e.g. Mbezi Health Centre' : ''}
+            />
+          </Field>
+        )}
         <Field label="Community area" hint="For community-based cadres.">
           <select value={value.community_area_id} onChange={(e) => set({ community_area_id: e.target.value })} disabled={!value.district_id}>
             <option value="">—</option>

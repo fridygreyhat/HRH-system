@@ -4,10 +4,18 @@ from datetime import date
 from itertools import count
 from types import SimpleNamespace
 
-from backend.models import AuditEvent, PayPeriod, Region, Staff, StaffAssignment, WorkLog
+from backend.models import AuditEvent, Facility, PayPeriod, Region, Staff, StaffAssignment, WorkLog
 from backend.services.scope import assignment_for_period
 
 phones = count(700820001)
+
+
+def demo_facility_id():
+    from backend.db.session import SessionLocal
+    with SessionLocal() as db:
+        return db.query(Facility.id).filter_by(name="DEMO Iringa Dispensary").scalar()
+
+
 NOVEMBER = SimpleNamespace(start_date=date(2026, 10, 26), end_date=date(2026, 11, 25), region_id=None)
 
 
@@ -16,14 +24,14 @@ def registered_late(api, db, start="2026-12-10"):
     staff = api.post("/staff", "central1", {
         "cadre_id": 3, "first_name": "Late", "last_name": "Registration", "verified_phone": f"+255{next(phones)}",
         "occupation": "Nurse", "employment_start_date": start,
-        "assignment": {"region_id": region.id, "facility_id": 1, "section": "OPD"}}, expect=201)
+        "assignment": {"region_id": region.id, "facility_id": demo_facility_id(), "section": "OPD"}}, expect=201)
     return staff, region
 
 
 def rotate(api, staff, region, effective, section="OPD", expect=None):
     return api.call("POST", f"/staff/{staff['id']}/rotate", "central1", {
         "effective_date": effective, "reason": "Worked since 26 October",
-        "assignment": {"region_id": region.id, "facility_id": 1, "section": section}}, expect=expect)
+        "assignment": {"region_id": region.id, "facility_id": demo_facility_id(), "section": section}}, expect=expect)
 
 
 def test_an_earlier_date_moves_the_only_placement_back_so_the_earlier_month_works(api, db):

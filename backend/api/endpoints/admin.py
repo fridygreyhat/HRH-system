@@ -152,7 +152,12 @@ _crud("regions", Region, (CENTRAL_ADMIN,), Region.name)
 _crud("clusters", Cluster, (CENTRAL_ADMIN,), Cluster.name)
 _crud("districts", District, (CENTRAL_ADMIN,), District.name)
 _crud("wards", Ward, (CENTRAL_ADMIN,), Ward.name)
-_crud("facilities", Facility, (CENTRAL_ADMIN,), Facility.name)
+def _normalize_facility(item) -> None:
+    """A blank HFR code is no code; two blanks must not collide on the unique column."""
+    item.hfr_code = " ".join((item.hfr_code or "").split()) or None
+
+
+_crud("facilities", Facility, (CENTRAL_ADMIN,), Facility.name, normalize=_normalize_facility)
 
 
 class FacilityNameIn(BaseModel):

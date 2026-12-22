@@ -1,7 +1,7 @@
 """Idempotent seed.
 
 Always: roles, sections, the three cadre forms (every row of the supplied CHW, Data Clerk and HCP sheets),
-every Tanzanian region, district and ward (backend/data/tz_locations.csv), payment routes A/B/C, default SMS templates (v1), the FHI360 organization and the bootstrap system administrator.
+every Tanzanian region, council and ward (backend/data/tz_locations.csv), the FHI360 facility list with HFR codes (backend/data/tz_facilities.csv), payment routes A/B/C, default SMS templates (v1), the FHI360 organization and the bootstrap system administrator.
 No rates, budgets or route mappings are seeded for production — those are HRH decisions to configure.
 
 Run: python -m backend.seed
@@ -16,7 +16,7 @@ from .core import config
 from .core.roles import ROLE_DESCRIPTIONS, SUPER_ADMIN, SYSTEM_ADMIN
 from .core.security import hash_password
 from .db.session import SessionLocal
-from .models import Cadre, CadreFormField, District, Organization, PaymentRoute, Role, Region, Section, SMSTemplate, User, UserRole, UserScope, Ward
+from .models import Cadre, CadreFormField, District, Facility, Organization, PaymentRoute, Role, Region, Section, SMSTemplate, User, UserRole, UserScope, Ward
 from .services.templates import EVENTS, LANGUAGES, PROTECTED_EVENTS
 from .services.activities import FIELD_SPECS
 from .services.data_clerk_forms import DATA_CLERK_RETIRED_FIELDS
@@ -135,6 +135,49 @@ def _seed_locations(db: Session) -> None:
                 db.add(Ward(district_id=district.id, name=row["ward"]))
 
 
+FACILITIES_CSV = Path(__file__).parent / "data" / "tz_facilities.csv"
+
+
+def _seed_facilities(db: Session) -> None:
+    """Facilities with their HFR codes, plus any council or ward they need. Never changes a facility that exists.
+
+    A facility is matched by HFR code, then by name inside its ward; a matched facility without a code gets one.
+    """
+    regions = {r.name.lower(): r for r in db.query(Region)}
+    districts = {(d.region_id, d.name.lower()): d for d in db.query(District)}
+    wards = {(w.district_id, w.name.lower()): w for w in db.query(Ward)}
+    by_code = {f.hfr_code for f in db.query(Facility.hfr_code).filter(Facility.hfr_code.isnot(None))}
+    by_name = {(f.ward_id, f.name.lower()): f for f in db.query(Facility)}
+    with open(FACILITIES_CSV, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            if row["hfr_code"] in by_code:
+                continue
+            region = regions.get(row["region"].lower())
+            if not region:
+                region = regions[row["region"].lower()] = Region(name=row["region"])
+                db.add(region)
+                db.flush()
+            district = districts.get((region.id, row["council"].lower()))
+            if not district:
+                district = districts[(region.id, row["council"].lower())] = District(region_id=region.id, name=row["council"])
+                db.add(district)
+                db.flush()
+            ward = wards.get((district.id, row["ward"].lower()))
+            if not ward:
+                ward = wards[(district.id, row["ward"].lower())] = Ward(district_id=district.id, name=row["ward"])
+                db.add(ward)
+                db.flush()
+            facility = by_name.get((ward.id, row["name"].lower()))
+            if facility and facility.hfr_code:
+                continue  # an administrator gave this facility another code
+            if not facility:
+                facility = by_name[(ward.id, row["name"].lower())] = Facility(ward_id=ward.id, name=row["name"], facility_type=row["facility_type"])
+                db.add(facility)
+            facility.hfr_code = row["hfr_code"]
+            facility.facility_type = facility.facility_type or row["facility_type"]
+            by_code.add(row["hfr_code"])
+
+
 def seed(db: Session) -> None:
     for name, description in ROLE_DESCRIPTIONS.items():
         _get_or_create(db, Role, name=name, defaults={"description": description})
@@ -157,6 +200,7 @@ def seed(db: Session) -> None:
         for lang in LANGUAGES:
             _get_or_create(db, SMSTemplate, event_name=event, language=lang, version=1, defaults={"template_text": meta[lang], "is_active": True})
     _seed_locations(db)
+    _seed_facilities(db)
     _get_or_create(db, Organization, name="FHI360", defaults={"type": "FHI360", "code": "FHI360"})
     if not db.query(User).filter(User.username == config.ADMIN_USERNAME).first() and (len(config.ADMIN_PASSWORD) < 12 or config.ADMIN_PASSWORD == "admin12345"):
         raise RuntimeError("Set ADMIN_PASSWORD (12+ characters, not the published default) to create the first administrator")

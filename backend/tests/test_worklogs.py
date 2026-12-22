@@ -205,12 +205,14 @@ def test_rotation_preserves_history_and_identity(api, db):
     from backend.models import Region
 
     region = db.query(Region).filter(Region.name == "Iringa").one()
+
+    facility_id = db.execute(text("select id from facilities where name = 'DEMO Iringa Dispensary'")).scalar()
     body = {"cadre_id": 3, "first_name": "Test", "last_name": "Rotator", "verified_phone": "+255799000001", "occupation": "Nurse",
-            "employment_start_date": "2022-01-01", "assignment": {"region_id": region.id, "facility_id": 1, "section": "OPD"}}
+            "employment_start_date": "2022-01-01", "assignment": {"region_id": region.id, "facility_id": facility_id, "section": "OPD"}}
     staff = api.post("/staff", "central1", body)
     api.post("/staff", "central1", body, expect=409)  # no second identity
     api.post(f"/staff/{staff['id']}/rotate", "regadmin1", {"effective_date": "2022-06-01", "reason": "Rotated to CTC",
-                                                          "assignment": {"region_id": region.id, "facility_id": 1, "section": "CTC"}})
+                                                          "assignment": {"region_id": region.id, "facility_id": facility_id, "section": "CTC"}})
     detail = api.get(f"/staff/{staff['id']}", "central1")
     assert [(a["section"], str(a["end_date"])) for a in detail["assignments"]] == [("CTC", "None"), ("OPD", "2022-05-31")]
     njombe = db.query(Region).filter(Region.name == "Njombe").one()
@@ -218,7 +220,7 @@ def test_rotation_preserves_history_and_identity(api, db):
                                                           "assignment": {"region_id": njombe.id}}, expect=403)  # outside region
 
     csv_text = "first_name,last_name,phone,cadre,region,district,ward,facility,section,start_date,id_type,id_number\n" \
-               "Test,Rotator,+255799000001,HCP,Iringa,Iringa Urban,Gangilonga,demo iringa dispensary,RCH,2022-09-01,,\n" \
+               "Test,Rotator,+255799000001,HCP,Iringa,Iringa MC,Gangilonga,demo iringa dispensary,RCH,2022-09-01,,\n" \
                "New,Person,+255799000002,CHW,Iringa,,,,,2022-09-01,VOTER,T-1000-0799-002\n" \
                "Bad,Row,+255799000003,ALIEN,Iringa,,,,,2022-09-01,,\n"
     result = api.call("POST", "/staff/import", "central1", files={"file": ("roster.csv", csv_text, "text/csv")}, data={"enrollment_source": "ENGAGEMENT_LIST"})

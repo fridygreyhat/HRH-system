@@ -13,7 +13,7 @@ HEAD = ("first_name,middle_name,last_name,phone,id_type,id_number,cadre,occupati
 
 
 def _row(first, last, phone, roles="", cadre="HCP", occupation="Nurse"):
-    return (f"{first},,{last},{phone},NIDA,{national_id()['id_number']},{cadre},{occupation},Lindi,Lindi Urban,Mikumbi,"
+    return (f"{first},,{last},{phone},NIDA,{national_id()['id_number']},{cadre},{occupation},Lindi,Lindi MC,Mikumbi,"
             f"Police Dispensary,OPD,2026-12-01,{roles}\n")
 
 
@@ -120,7 +120,7 @@ PICK_HEAD = ("first_name,middle_name,last_name,phone,id_type,id_number,tin_numbe
 
 def _pick_row(first, last, phone, choice, nida=True, roles=""):
     number = national_id()["id_number"] if nida else ""
-    return (f"{first},,{last},{phone},{'NIDA' if nida else ''},{number},,HCP,Nurse,Lindi,Lindi Urban,Mikumbi,"
+    return (f"{first},,{last},{phone},{'NIDA' if nida else ''},{number},,HCP,Nurse,Lindi,Lindi MC,Mikumbi,"
             f"Police Dispensary,OPD,2026-12-01,{roles},{choice}\n")
 
 

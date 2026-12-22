@@ -66,7 +66,9 @@ class Facility(Base):
     ward_id = Column(Integer, ForeignKey("wards.id"), nullable=False, index=True)
     cluster_id = Column(Integer, ForeignKey("clusters.id"), index=True)
     name = Column(String(255), nullable=False)
-    facility_type = Column(String(50))  # e.g. PUBLIC, PNP
+    # Health Facility Registry code, e.g. 109439-0; NULL for facilities typed in by hand before they are matched.
+    hfr_code = Column(String(20), unique=True)
+    facility_type = Column(String(50))  # e.g. PUBLIC, PNP, GOT
     # Geofence is configuration, never hard-coded; NULL = no geofence configured.
     geofence_lat = Column(Numeric(10, 8))
     geofence_lon = Column(Numeric(11, 8))

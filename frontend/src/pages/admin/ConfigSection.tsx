@@ -63,8 +63,8 @@ export const TABLES: TableSpec[] = [
   },
   {
     key: 'districts',
-    title: 'Districts',
-    singular: 'district',
+    title: 'Councils (districts)',
+    singular: 'council',
     path: '/admin/districts',
     writeRoles: CENTRAL,
     fields: [
@@ -94,6 +94,7 @@ export const TABLES: TableSpec[] = [
     validate: validateGeofence,
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, maxLength: 255 },
+      { key: 'hfr_code', label: 'HFR code', type: 'text', maxLength: 20, hint: 'Health Facility Registry code, e.g. 109439-0' },
       { key: 'ward_id', label: 'Ward', type: 'select', required: true, ref: { path: '/admin/wards', label: wardLabel } },
       { key: 'cluster_id', label: 'Cluster', type: 'select', ref: { path: '/admin/clusters' } },
       {
@@ -103,6 +104,7 @@ export const TABLES: TableSpec[] = [
           { value: 'POLICE', label: 'Police facility' },
           { value: 'PRISON', label: 'Prison facility' },
           { value: 'PNP', label: 'Police and Prison facilities (PnP)' },
+          { value: 'GOT', label: 'Government of Tanzania (GoT)' },
         ],
         preserveExistingOption: true,
       },
