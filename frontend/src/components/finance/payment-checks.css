@@ -1,0 +1,17 @@
+/* Regional Finance: payment numbers and summary timesheets checked before approving. */
+td.mono,
+.payment-checks .mono,
+.payment-check .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.02em; }
+.payment-check-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.payment-check-list > li { border: 1px solid var(--border, rgba(127, 127, 127, 0.25)); border-radius: 8px; }
+.payment-check-list summary { cursor: pointer; padding: 0.55rem 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: baseline; }
+.payment-check-summary { margin-left: auto; }
+.payment-check-list details[open] > summary { border-bottom: 1px solid var(--border, rgba(127, 127, 127, 0.25)); }
+.payment-check-list .payment-check { padding: 0.75rem; }
+.payment-check-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.5rem; margin: 0; }
+.payment-check-numbers > div { padding: 0.5rem 0.75rem; border-radius: 6px; background: var(--surface-2, rgba(127, 127, 127, 0.08)); }
+.payment-check-numbers > div.is-paid-here { outline: 2px solid var(--accent, #4b4fa6); outline-offset: -2px; }
+.payment-check-numbers dt { font-size: 0.8rem; opacity: 0.8; }
+.payment-check-numbers dd { margin: 0.15rem 0 0; }
+.payment-check-days { font-size: 0.875rem; }
+.bulk-check-row > td { padding: 0 0.5rem 0.75rem; }

@@ -247,6 +247,19 @@ def monthly_report(
     return monthly_reports.view(db, current, month, region_id, work_type)
 
 
+@router.get("/payment-checks", dependencies=[Depends(private_response)])
+def payment_checks(
+    month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+    region_id: int = Query(gt=0),
+    work_type: Literal["SERVICES", "PAYROLL"] = "PAYROLL",
+    db: Session = Depends(get_db),
+    current=Depends(require_roles(REGIONAL_FINANCE)),
+):
+    """Each provider's summary timesheet and payment numbers, for Regional Finance to check before approving."""
+    from ...services.finance_payment_checks import payment_checks as checks
+    return checks(db, current, month, region_id, work_type)
+
+
 @router.get("/monthly-report/status")
 def monthly_report_status(db: Session = Depends(get_db), current=Depends(require_roles(REGIONAL_FINANCE))):
     """Which regional Payroll and Services reports of the recent pay months are signed, and which still wait."""

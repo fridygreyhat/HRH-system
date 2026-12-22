@@ -319,10 +319,12 @@ def new_staff_record(db: Session, current: CurrentUser, body: StaffCreate) -> St
     # The National ID (or Voter ID) and the TIN are optional: they can be added on the staff record later. A number that
     # is given must be valid and belong to no one else.
     body.id_type, body.id_number = reg.checked_identity(db, body.id_type, body.id_number, None, required=False)
+    # Bank details are optional too (added later on the staff record); the CSO cannot pay a salary or CHW allowance
+    # without them, and Regional Finance sees who is missing them before signing the month. A bank account is given whole.
     missing = [label for label, value in (("bank name", body.bank_name),
                                           ("bank account number", body.bank_account_number)) if not value]
-    if missing and body.facility_staff_type != "GOVERNMENT":  # Government facility staff are paid for Services only
-        raise HTTPException(status_code=422, detail=f"A provider is registered with their {', '.join(missing)}: the CSO pays salaries into this bank account.")
+    if len(missing) == 1:
+        raise HTTPException(status_code=422, detail=f"Enter the {missing[0]} too, or leave both bank fields blank and add them later.")
     if body.tin_number and db.query(Staff.id).filter(Staff.tin_number == body.tin_number).first():
         raise HTTPException(status_code=409, detail="Another staff member already has this TIN. Check the number.")
     staff = Staff(**body.model_dump(exclude={"assignment"}), created_by=current.id)

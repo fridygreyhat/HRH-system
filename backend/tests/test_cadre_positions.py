@@ -105,9 +105,11 @@ def test_government_staff_register_without_tin_or_bank(api, db):
     created = api.post("/staff", "central1", gov, expect=201)
     record = db.get(Staff, created["id"])
     assert (record.tin_number, record.bank_name, record.bank_account_number) == (None, None, None)
+    # Project staff may also be registered before their bank account is known; half an account is refused.
     project = {**gov, "verified_phone": "0755 300 607", "facility_staff_type": "PROJECT"}
-    refused = str(api.post("/staff", "central1", project, expect=422))
-    assert "bank name, bank account number" in refused and "TIN" not in refused  # the TIN is optional
+    api.post("/staff", "central1", project, expect=201)
+    refused = str(api.post("/staff", "central1", {**project, "verified_phone": "0755 300 608", "bank_name": "NMB"}, expect=422))
+    assert "bank account number too" in refused and "TIN" not in refused  # the TIN is optional
 
 
 def test_government_staff_have_no_payroll_timesheet(api, db, period, v22):

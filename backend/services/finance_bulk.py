@@ -72,7 +72,7 @@ def _review_list(db, current, work_type, month, region_id, cadre_id, facility_id
     for log, staff, cadre, assignment in _logs(db, current, work_type, month, region_id, cadre_id, facility_id):
         facility = db.get(Facility, assignment.facility_id) if assignment.facility_id else None
         reasons, amount = check(db, current, log)
-        rows.append({"work_log_id": log.id, "provider_name": staff.legal_name, "cadre": cadre.name, "cadre_id": cadre.id,
+        rows.append({"work_log_id": log.id, "staff_id": staff.id, "provider_name": staff.legal_name, "cadre": cadre.name, "cadre_id": cadre.id,
                      "facility": facility.name if facility else "Community / no facility", "status": log.status,
                      "step": ("timesheet" if not log.finance_timesheet_approved_at else "amount") if work_type == "SERVICES" else "timesheet",
                      "amount": str(amount) if amount is not None else None, "flags": reasons, "clean": not reasons,

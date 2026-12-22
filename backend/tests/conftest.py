@@ -269,6 +269,16 @@ def legacy_workflow_default(monkeypatch):
     monkeypatch.setattr(workflow_policy, "NEW_RECORD_WORKFLOW_VERSION", 1)
 
 
+def retire_earlier_lap(db, start, end) -> None:
+    """The suite has gone round every month once: the earlier test periods of these dates (their tests long finished,
+    whatever their label) are archived, so their work does not count as already recorded or towards the week's hours.
+    The seeded demo periods are never in range: test months start three months back."""
+    from backend.models import PayPeriod
+    db.query(PayPeriod).filter(PayPeriod.status != "ARCHIVED", PayPeriod.start_date <= end, PayPeriod.end_date >= start).update(
+        {PayPeriod.status: "ARCHIVED"}, synchronize_session=False)
+    db.commit()
+
+
 def make_period(api: Api, db, amounts: dict | None = None) -> dict:
     year, month, lap = test_month(next(_months))
     start = date(year, month, 1)
@@ -276,13 +286,7 @@ def make_period(api: Api, db, amounts: dict | None = None) -> dict:
     start += timedelta(days=(7 - start.weekday()) % 7 + 7 * lap)
     end = date(year, month, calendar.monthrange(year, month)[1])
     if lap:
-        # The suite has gone round every month once: the earlier test period of this month (its test long finished)
-        # is archived, so its work does not count as already recorded for these dates or towards the week's hours.
-        from backend.models import PayPeriod
-        db.query(PayPeriod).filter(PayPeriod.period_label.like("TEST %"), PayPeriod.status != "ARCHIVED",
-                                   PayPeriod.start_date <= end, PayPeriod.end_date >= start).update(
-            {PayPeriod.status: "ARCHIVED"}, synchronize_session=False)
-        db.commit()
+        retire_earlier_lap(db, start, end)
     p = api.post("/admin/pay-periods", "central1", {"start_date": str(start), "end_date": str(end), "period_label": f"TEST {start:%b %Y}", "status": "OPEN"})
     amounts = amounts or {}
     from backend.models import ClaimCategory, CSORegionAssignment, Organization
