@@ -87,17 +87,22 @@ class Demo:
         log = self.call("POST", "/worklogs", provider, json={"period_id": period.id, "work_type": kind})
         detail = self.call("GET", f"/worklogs/{log['id']}", provider)
         cadre = detail["cadre"]
+        # Payroll timesheets record daily attendance only; Services use the first service activity.
         activity = next((a for a in cadre["activities"] if a["key"] == activity_key), None) or \
-            next(a for a in cadre["activities"] if a.get("item_type") == kind and a["key"] != "daily_attendance")
-        self.record(provider, log["id"], cadre, activity, days)
+            next((a for a in cadre["activities"] if a.get("item_type") == kind and a["key"] != "daily_attendance"), None) or \
+            next(a for a in cadre["activities"] if a["key"] == "daily_attendance")
+        self.record(provider, log["id"], cadre, activity, days, kind)
         return log["id"], kind
 
-    def record(self, provider, log_id, cadre, activity, days):
+    def record(self, provider, log_id, cadre, activity, days, kind="PAYROLL"):
         kinds = {field["key"]: field["field_type"] for field in cadre["fields"]}
         measures = {key: True if kinds.get(key) == "BOOLEAN" else 3 for key in activity["fields"]}
         for day in days:
             body = {"activity_key": activity["key"], "evidence_text": "DEMO aggregate counts only", "measures": measures, **GPS}
-            body.update({"hours_worked": 8} if cadre["hours_mode"] == "DIRECT" else {"start_time": "08:00", "end_time": "16:00"})
+            # Some days take the hours worked, others a start and end time; the server reads the one it needs.
+            # Services days are short (at most 4 hours on a weekday) and come after the Payroll hours.
+            body.update({"hours_worked": 8, "start_time": "08:00", "end_time": "16:00"} if kind == "PAYROLL" else
+                        {"hours_worked": 3, "start_time": "16:00", "end_time": "19:00"})
             self.call("PUT", f"/worklogs/{log_id}/entries/{day}", provider, json=body)
 
     def submit(self, provider, log):
@@ -125,7 +130,7 @@ def services_in_progress(demo, db, provider, tech_user, region, month):
             "effective_start_date": first.isoformat(), "min_days_per_month": minimum})
         detail = demo.call("GET", f"/worklogs/{log['id']}", provider)
         activity = next(item for item in detail["cadre"]["activities"] if item["label_en"] == label_en)
-        demo.record(provider, log["id"], detail["cadre"], activity, chosen)
+        demo.record(provider, log["id"], detail["cadre"], activity, chosen, "SERVICES")
 
 
 def workdays(month, holidays, limit=None):
@@ -211,17 +216,20 @@ def load(password):
             demo.act(log, "verify", ctc[provider])
             if stage == "technical":
                 return
-            demo.act(log, "endorse", tech[provider])
-            if stage == "rm":
+            endorsed = demo.act(log, "endorse", tech[provider])
+            # With RM approval switched off (the default), the technical review already approved it.
+            if stage == "rm" or endorsed["status"] != "PENDING_RPM_AUTHORIZATION":
                 return
             demo.act(log, "authorize", "demo_rm")
 
         # September: finished and signed, so CSO Finance has a salary file to open straight away.
         holidays = public_holidays.between(db, *pay_month_range(september))
         days = workdays(september, holidays)
-        for provider in (chw, community, hcp, clerk):
-            until(provider, demo.timesheet(provider, periods[september], "PAYROLL", days), "approved")
-        until(njombe_hcp, demo.timesheet(njombe_hcp, periods[september], "PAYROLL", days), "approved")
+        for provider in (chw, community, hcp, clerk, njombe_hcp):
+            log = demo.timesheet(provider, periods[september], "PAYROLL", days)
+            until(provider, log, "approved")
+            # Regional Finance approves each timesheet before signing the month for the CSO.
+            demo.act(log, "finance_timesheet_approve", "demo_regional_finance")
         for region in (iringa, njombe):
             path = f"/finance/monthly-report?month={september}&region_id={region.id}&work_type=PAYROLL"
             report = demo.call("GET", path, "demo_regional_finance")
