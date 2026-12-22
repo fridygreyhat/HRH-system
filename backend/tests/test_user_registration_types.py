@@ -18,14 +18,22 @@ def office(api, username, roles, scopes=(), cadres=(), expect=None):
         "phone": phone(), "roles": roles, "scopes": list(scopes), "review_cadre_ids": list(cadres)}, expect=expect)
 
 
-def test_a_provider_is_registered_with_bank_name_and_account_number_tin_optional(api, db):
+def test_a_provider_is_registered_with_bank_details_and_tin_both_optional(api, db):
     base = {**_staff(api, "CHW", phone(), "MOBILE_WALLET"), **national_id(),
             "tin_number": None, "bank_name": None, "bank_account_number": None}
-    for path, payload in (("/staff", base), ("/admin/users", {"username": "no.bank", "password": "Strong-pass-123",
-                                                               "full_name": "No Bank", "phone": base["verified_phone"],
-                                                               "roles": ["PROVIDER"], "staff": base})):
+    # No bank account yet: registered; it is added on the staff record later. Half a bank account is refused.
+    half = {**base, "bank_name": "CRDB"}
+    for path, payload in (("/staff", half), ("/admin/users", {"username": "half.bank", "password": "Strong-pass-123",
+                                                               "full_name": "Half Bank", "phone": base["verified_phone"],
+                                                               "roles": ["PROVIDER"], "staff": half})):
         refused = api.call("POST", path, "central1" if path == "/staff" else "admin", json=payload, expect=422)
-        assert "bank name, bank account number" in str(refused) and "TIN" not in str(refused)
+        assert "bank account number too" in str(refused) and "TIN" not in str(refused)
+    no_bank = api.call("POST", "/staff", "central1", json={**base, "verified_phone": phone(), **national_id()}, expect=201)
+    assert (db.get(Staff, no_bank["id"]).bank_name, db.get(Staff, no_bank["id"]).bank_account_number) == (None, None)
+    account = api.call("POST", "/admin/users", "admin", json={
+        "username": "no.bank", "password": "Strong-pass-123", "full_name": "No Bank", "phone": (p := phone()),
+        "roles": ["PROVIDER"], "staff": {**base, "verified_phone": p, **national_id()}}, expect=None)
+    assert account["username"] == "no.bank"
     api.call("POST", "/staff", "central1", json={**base, "tin_number": "200 300 401", "bank_name": "CRDB",
                                                   "bank_account_number": "12"}, expect=422)  # not an account number
     created = api.call("POST", "/staff", "central1", json={**base, "tin_number": "200 300 401", "bank_name": " CRDB ",

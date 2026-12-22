@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { api, qs, saveBlob } from '../api';
 import { useAuth } from '../AuthContext';
 import { Alert, AsyncState, Field, KpiStrip, Modal } from '../components/ui';
+import { PaymentChecksSection } from '../components/finance/PaymentChecks';
 import { todayLocal, num, payMonth, payMonthDates, previousMonth, workHours } from '../format';
 import { useApi } from '../hooks';
 import { Named } from '../types';
@@ -418,6 +419,10 @@ export function FinanceMonthlyReport({ initial }: { initial?: string } = {}) {
         </section>
       )}
       {actionError && <Alert kind="warn">{actionError}</Alert>}
+      {/* Regional Finance checks each provider's payment numbers and summary timesheet before signing the month. */}
+      {!isCsoOnly && hasRole('REGIONAL_FINANCE') && regionId && !!reportState.data?.report.providers.length && (
+        <PaymentChecksSection month={month} regionId={regionId} workType={workType} sw={sw} />
+      )}
       {previewOpen && summary.data && <Modal title={sw ? 'Ripoti ya mkoa · nakala ya kuchapisha ya idhini' : 'Regional report · approval print preview'} onClose={() => setPreviewOpen(false)}>
         <article className="paper regional-approval-preview">
           <h1>{monthName(month, sw)} · {workTypeName} · {regions.data?.find(region => String(region.id) === regionId)?.name}</h1>

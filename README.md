@@ -106,6 +106,16 @@ payment_status: NOT_STARTED → PENDING → PARTIALLY_RECORDED → PROOF_REQUIRE
 - A claim is `PAID` only after an authorized payment record for the full amount **and** proof. Reconciliation must
   be done by someone other than the person who recorded the payment.
 - Exports create immutable payment batches (snapshot + CSV, XLSX on download) per route, payor and executor. New Payroll is report-only and never enters one.
+- **Payroll and CHW allowances (CSO route):** after the RM approves, Regional Finance approves each Payroll timesheet
+  (one by one or in bulk under **Approve timesheets**), then signs the region's month under **Monthly work report**,
+  which sends it to the CSO. CSO Finance then receives the signed salary and CHW allowance file, pays into each
+  provider's bank account and records the payment with proof. Services go to FHI360 Central Finance instead.
+- Before approving, Regional Finance sees **Check before approving** for each provider: the summary timesheet (each
+  day, its times and hours, leave, days signed), the bank account the CSO pays into, and the mobile number FHI360 pays
+  Services to. Numbers are shown in full, so every view is audited (`finance_payment_checks`). Providers with no bank
+  account saved are counted: the CSO cannot pay them until it is added.
+- When registering a provider, the TIN, the National ID (NIDA) or Voter ID, and the bank account are all optional
+  and can be added on the staff record later. A bank account that is given must have both the bank name and number.
 - Central Finance can reverse an exported Route A batch, with a reason, while no claim in it has a payment or proof. Its claims return to Ready for payment and the file can no longer be downloaded.
 
 **SMS:** state changes queue messages in `sms_outbox` within the same transaction. The worker sends them after

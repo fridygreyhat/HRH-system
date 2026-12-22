@@ -31,9 +31,9 @@ export interface HealthWorkerValue {
   occupation_other: string;
   /** HCP only: Government or Project facility staff. */
   facility_staff_type: FacilityStaffType | '';
-  /** National ID (NIDA) or Voter ID: required when registering. */
+  /** National ID (NIDA) or Voter ID: optional when registering. */
   national_id: NationalIdValue;
-  /** TIN and bank details: required of every provider registered here. */
+  /** TIN and bank details: optional when registering, added later on the staff record. */
   pay: ProviderPay;
   employment_start_date: string;
   assignment: AssignmentValue;
