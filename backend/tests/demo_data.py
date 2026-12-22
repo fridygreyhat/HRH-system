@@ -64,8 +64,8 @@ def seed_test_data(db: Session) -> None:
     ])
     cluster, _ = _get_or_create(db, Cluster, name="Iringa Cluster 1", defaults={"region_id": region.id})
     # Real gazetteer names (seeded from backend/data/tz_locations.csv); ward names repeat, so look up inside the parent.
-    district, _ = _get_or_create(db, District, name="Iringa Urban", region_id=region.id)
-    other_district, _ = _get_or_create(db, District, name="Njombe Urban", region_id=other_region.id)
+    district, _ = _get_or_create(db, District, name="Iringa MC", region_id=region.id)
+    other_district, _ = _get_or_create(db, District, name="Njombe TC", region_id=other_region.id)
     ward, _ = _get_or_create(db, Ward, name="Gangilonga", district_id=district.id)
     other_ward, _ = _get_or_create(db, Ward, name="Ramadhani", district_id=other_district.id)
     facility, _ = _get_or_create(db, Facility, name="DEMO Iringa Dispensary", defaults={

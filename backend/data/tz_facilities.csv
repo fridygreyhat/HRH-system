@@ -1,0 +1,863 @@
+region,council,ward,name,hfr_code,facility_type
+Arusha,Arusha CC,Olasiti,Magereza Dispensary,109439-0,PNP
+Arusha,Arusha CC,Sekei,Police Dispensary,107008-5,PNP
+Dar es Salaam,Ilala MC,Kipawa,Ffu Ukonga Dispensary,101143-6,PNP
+Dar es Salaam,Ilala MC,Segerea,Segerea Magereza Dispensary,110568-3,PNP
+Dar es Salaam,Ilala MC,Ukonga,UKONGA PRISONS GENERAL (UPGH) Hospital at District Level,123135-6,PNP
+Dar es Salaam,Ilala MC,Ukonga,Ukonga Magereza Dispensary,103950-2,PNP
+Dar es Salaam,Ilala MC,Ukonga,Ukonga chuo cha maafisa Magereza Health Center,110586-5,PNP
+Dar es Salaam,Kinondoni MC,Kunduchi,Police Kunduchi Dispensary,121590-4,PNP
+Dar es Salaam,Kinondoni MC,Msasani,Oysterbay Police Dispensary,106945-9,PNP
+Dar es Salaam,Temeke MC,Keko,Keko Prison Dispensary,102532-9,PNP
+Dar es Salaam,Temeke MC,Miburani,Kilwa Road Police Hospital at District Level,110897-6,PNP
+Dodoma,Dodoma MC,Hazina,Isanga Prison Dispensary,101881-1,PNP
+Dodoma,Dodoma MC,Kilimani,Police Central Health Center,107011-9,PNP
+Dodoma,Dodoma MC,Ward not set,Msalato Magereza Dispensary,105417-0,PNP
+Geita,Chato DC,Chato,Chato Prison Dispensary,122888-1,PNP
+Geita,Geita TC,Mtakuja,Geita Prison Dispensary,111559-1,PNP
+Iringa,Iringa DC,Idodi,Idodi Health Center,101484-4,PUBLIC
+Iringa,Iringa DC,Idodi,Mapogoro Dispensary,104303-3,PUBLIC
+Iringa,Iringa DC,Idodi,Tungamalenga Lutheran Dispensary,107950-8,GOT
+Iringa,Iringa DC,Ifunda,Ifunda Dispensary,101504-9,PUBLIC
+Iringa,Iringa DC,Ifunda,Kibena Dispensary,102593-1,PUBLIC
+Iringa,Iringa DC,Ifunda,Mibikimitali Dispensary,104814-9,PUBLIC
+Iringa,Iringa DC,Ilolo Mpya,Ilolo Mpya Dispensary,101754-0,PUBLIC
+Iringa,Iringa DC,Itunundu,Kimande Health Center,102895-0,PUBLIC
+Iringa,Iringa DC,Izazi,Izazi Dispensary,102050-2,PUBLIC
+Iringa,Iringa DC,Kalenga,Kalenga Dispensary,102239-1,PUBLIC
+Iringa,Iringa DC,Kalenga,Tosamaganga Hospital at District Level,107867-4,PUBLIC
+Iringa,Iringa DC,Kihanga,Igangidung'u Dispensary,101529-6,PUBLIC
+Iringa,Iringa DC,Kihanga,Kihanga Dispensary,102734-1,PUBLIC
+Iringa,Iringa DC,Kihorogota,Ismani Health Center,101921-5,PUBLIC
+Iringa,Iringa DC,Kising'a,Ilambilole Dispensary,101712-8,PUBLIC
+Iringa,Iringa DC,Kising'a,Kising'a Dispensary,103118-6,PUBLIC
+Iringa,Iringa DC,Kiwere,Itagutwa Dispensary,101954-6,PUBLIC
+Iringa,Iringa DC,Luhota,Wangama Dispensary,109272-5,PUBLIC
+Iringa,Iringa DC,Lumuli,Ifunda RC Health Center,101505-6,PUBLIC
+Iringa,Iringa DC,Lyamgungwe,Kikombwe Dispensary,102787-9,PUBLIC
+Iringa,Iringa DC,Lyamgungwe,Lupembelwasenga Dispensary,103737-3,PUBLIC
+Iringa,Iringa DC,Maboga,Kiponzelo Health Center,103013-9,PUBLIC
+Iringa,Iringa DC,Maguliwa,Magulilwa Dispensary,103995-7,PUBLIC
+Iringa,Iringa DC,Maguliwa,Nyabula Dispensary,106639-8,PUBLIC
+Iringa,Iringa DC,Mahuninga,Mahuninga Dispensary,104034-4,PUBLIC
+Iringa,Iringa DC,Malenga Makali,Mkulula Dispensary,105126-7,PUBLIC
+Iringa,Iringa DC,Malenga Makali,Usolanga Dispensary,108185-0,PUBLIC
+Iringa,Iringa DC,Masaka,Kaning'ombe Dispensary,102330-8,GOT
+Iringa,Iringa DC,Mboliboli,St. Luke Dispensary,107606-6,PUBLIC
+Iringa,Iringa DC,Mgama,Ilandutwa Dispensary,101714-4,PUBLIC
+Iringa,Iringa DC,Mgama,Mgama Health Center,104764-6,PUBLIC
+Iringa,Iringa DC,Migoli,Migoli Dispensary,104879-2,PUBLIC
+Iringa,Iringa DC,Migoli,Migoli Health Center,109137-0,PUBLIC
+Iringa,Iringa DC,Mlenge,Isele Dispensary,108489-6,PUBLIC
+Iringa,Iringa DC,Mlowa,Mlowa Health Center,105215-8,PUBLIC
+Iringa,Iringa DC,Mseke,St. Thereza Health Center,108361-7,PUBLIC
+Iringa,Iringa DC,Mseke,Tanangozi Dispensary,107734-6,PUBLIC
+Iringa,Iringa DC,Nyang'oro,Chamdindi Dispensary,100720-2,PUBLIC
+Iringa,Iringa DC,Nyang'oro,Mangawe Dispensary,110978-4,PUBLIC
+Iringa,Iringa DC,Nzihi,Ilalasimba Dispensary,101708-6,PUBLIC
+Iringa,Iringa DC,Nzihi,Nzihi Health Center,106873-3,PUBLIC
+Iringa,Iringa DC,Wasa,Wasa Dispensary,108319-5,PUBLIC
+Iringa,Iringa MC,Gangilonga,Alamano Dispensary,100080-1,PUBLIC
+Iringa,Iringa MC,Gangilonga,Iringa Hospital - Regional Referral Hospital,101854-8,PUBLIC
+Iringa,Iringa MC,Gangilonga,Magereza Dispensary,103923-9,PNP
+Iringa,Iringa MC,Gangilonga,Police Dispensary,107007-7,PNP
+Iringa,Iringa MC,Gangilonga,Sabasaba Dispensary,107213-1,PUBLIC
+Iringa,Iringa MC,Gangilonga,St Edigio Dispensary,109580-1,PUBLIC
+Iringa,Iringa MC,Igumbilo,Igumbilo Dispensary,101583-3,PUBLIC
+Iringa,Iringa MC,Isakalilo,Njiapanda Dispensary,106494-8,PUBLIC
+Iringa,Iringa MC,Kihesa,Ngome Health Center,106408-8,PUBLIC
+Iringa,Iringa MC,Kitanzini,Kitanzini Dispensary,109597-5,PUBLIC
+Iringa,Iringa MC,Kitwiru,Kitwiru Dispensary,103207-7,PUBLIC
+Iringa,Iringa MC,Mkwawa,Itamba Dispensary,109602-3,PUBLIC
+Iringa,Iringa MC,Mkwawa,Mkwawa Health Center,109683-3,PUBLIC
+Iringa,Iringa MC,Mwangata,Frelimo Hospital - District Hospital,101153-5,PUBLIC
+Iringa,Iringa MC,Ruaha,Ipogolo Health Center,101833-2,PUBLIC
+Iringa,Iringa MC,Ruaha,Ipogolo RC Dispensary,109554-6,PUBLIC
+Iringa,Kilolo DC,Boma la Ng'ombe,Bomalang'ombe Dispensary,100399-5,PUBLIC
+Iringa,Kilolo DC,Boma la Ng'ombe,Mwatasi Dispensary,105979-9,PUBLIC
+Iringa,Kilolo DC,Boma la Ng'ombe,Ng'ingula Dispensary,106386-6,PUBLIC
+Iringa,Kilolo DC,Dabaga,Kidabaga Health Center,102649-1,PUBLIC
+Iringa,Kilolo DC,Ibumu,Ibumu Dispensary,101457-0,PUBLIC
+Iringa,Kilolo DC,Idete,Madege Dispensary,103847-0,GOT
+Iringa,Kilolo DC,Ihimbo,Ihimbo Dispensary,101618-7,PUBLIC
+Iringa,Kilolo DC,Ihimbo,Utengule Dispensary,111152-5,PUBLIC
+Iringa,Kilolo DC,Ilula,Ilula Hospital at District Level,101768-0,PUBLIC
+Iringa,Kilolo DC,Image,Image lutheran Dispensary,101779-7,PUBLIC
+Iringa,Kilolo DC,Image,Lyasa Image Dispensary,103798-5,PUBLIC
+Iringa,Kilolo DC,Irole,Irole Dispensary,101863-9,GOT
+Iringa,Kilolo DC,Irole,Lundamatwe Dispensary,103717-5,PUBLIC
+Iringa,Kilolo DC,Kimala,Itonya Dispensary,102000-7,PUBLIC
+Iringa,Kilolo DC,Kimala,Kimala Dispensary,102890-1,PUBLIC
+Iringa,Kilolo DC,Lugalo,Mazombe Dispensary,104536-8,PUBLIC
+Iringa,Kilolo DC,Lugalo,Mbigili Dispensary,109641-1,PUBLIC
+Iringa,Kilolo DC,Mahenge,Irindi Dispensary,101853-0,PUBLIC
+Iringa,Kilolo DC,Masisiwe,Idegenda Dispensary,101471-1,PUBLIC
+Iringa,Kilolo DC,Masisiwe,Masisiwe Dispensary,104414-8,PUBLIC
+Iringa,Kilolo DC,Mlafu,Itungi Dispensary,102016-3,PUBLIC
+Iringa,Kilolo DC,Mtitu,Kilolo Dispensary,102867-9,PUBLIC
+Iringa,Kilolo DC,Mtitu,Kilolo RC Dispensary,109678-3,GOT
+Iringa,Kilolo DC,Mtitu,Kilolo district hospital,114061-5,PUBLIC
+Iringa,Kilolo DC,Mtitu,Mtitu Dispensary,105575-5,PUBLIC
+Iringa,Kilolo DC,Ng'ang'ange,Ng'angange Dispensary,106344-5,PUBLIC
+Iringa,Kilolo DC,Ng'uruhe,Lukani Dispensary,103685-4,PUBLIC
+Iringa,Kilolo DC,Ng'uruhe,Ngongwa Dispensary,106415-3,PUBLIC
+Iringa,Kilolo DC,Ng'uruhe,Pomerin Dispensary,107024-2,PUBLIC
+Iringa,Kilolo DC,Nyalumbu,Ilula Mwaya Dispensary,101769-8,PUBLIC
+Iringa,Kilolo DC,Nyanzwa,Nyanzwa Dispensary,106799-0,GOT
+Iringa,Kilolo DC,Ruaha Mbuyuni,Mtandika Health Center,105534-2,PUBLIC
+Iringa,Kilolo DC,Ruaha Mbuyuni,Ruaha Mbuyuni Dispensary,107108-3,PUBLIC
+Iringa,Kilolo DC,Udekwa,Ifuwa Dispensary,101509-8,PUBLIC
+Iringa,Kilolo DC,Udekwa,Udekwa Dispensary,108007-6,PUBLIC
+Iringa,Kilolo DC,Uhambingeto,Kipaduka Dispensary,112099-7,PUBLIC
+Iringa,Kilolo DC,Uhambingeto,Uhambingeto Dispensary,108035-7,PUBLIC
+Iringa,Kilolo DC,Ukumbi,Mawambala Dispensary,104506-1,PUBLIC
+Iringa,Kilolo DC,Ukumbi,Ukumbi Dispensary,108061-3,PUBLIC
+Iringa,Kilolo DC,Ukwega,Mawaki Dispensary,111543-5,PUBLIC
+Iringa,Kilolo DC,Ukwega,Ukwega Dispensary,108068-8,PUBLIC
+Iringa,Mafinga TC,Boma,Changarawe Dispensary,100734-3,PUBLIC
+Iringa,Mafinga TC,Boma,Ihongole Health Center,101620-3,PUBLIC
+Iringa,Mafinga TC,Boma,Mafinga Hospital - District Hospital,103877-7,PUBLIC
+Iringa,Mafinga TC,Bumilayinga,Bumilayinga Dispensary,109793-0,PUBLIC
+Iringa,Mafinga TC,Bumilayinga,Matanana Dispensary,109726-0,PUBLIC
+Iringa,Mafinga TC,Isalavanu,Isalavanu Dispensary,101873-8,PUBLIC
+Iringa,Mafinga TC,Isalavanu,Kikombo-Maduma Dispensary,103867-8,PUBLIC
+Iringa,Mafinga TC,Kinyanambo,IFINGO Health Center,122726-3,PUBLIC
+Iringa,Mafinga TC,Kinyanambo,Kitelewasi Dispensary,112371-0,PUBLIC
+Iringa,Mafinga TC,Kinyanambo,Kituo cha Afya Kinyanambo Health Center,111553-4,PUBLIC
+Iringa,Mafinga TC,Kinyanambo,Nipende Health Center,111385-1,PUBLIC
+Iringa,Mafinga TC,Rungemba,Rungemba Dispensary,107160-4,PUBLIC
+Iringa,Mufindi DC,Idunda,Idunda Dispensary,101491-9,PUBLIC
+Iringa,Mufindi DC,Ifwagi,Ifwagi Health Center,101510-6,PUBLIC
+Iringa,Mufindi DC,Ifwagi,Ikongosi Dispensary,101670-8,PUBLIC
+Iringa,Mufindi DC,Ifwagi,Itona Dispensary,101998-3,PUBLIC
+Iringa,Mufindi DC,Ifwagi,Mtili Dispensary,112018-7,PUBLIC
+Iringa,Mufindi DC,Ifwagi,Mufindi Tea Company Dispensary,105622-5,PUBLIC
+Iringa,Mufindi DC,Igombavanu,Igombavanu Dispensary,101563-5,GOT
+Iringa,Mufindi DC,Igowole,Igowole Dispensary,101576-7,PUBLIC
+Iringa,Mufindi DC,Igowole,MUFINDI District Hospital,114510-1,PUBLIC
+Iringa,Mufindi DC,Ihalimba,Ihalimba Dispensary,112017-9,PUBLIC
+Iringa,Mufindi DC,Ihalimba,Nundwe Dispensary,106620-8,PUBLIC
+Iringa,Mufindi DC,Ihalimba,Ugesa Dispensary,108025-8,PUBLIC
+Iringa,Mufindi DC,Ihalimba,Vikula Dispensary,110983-4,PUBLIC
+Iringa,Mufindi DC,Ihalimba,Wamimbalwe Dispensary,114473-2,PUBLIC
+Iringa,Mufindi DC,Ihanu,Ibwanzi Dispensary,101460-4,PUBLIC
+Iringa,Mufindi DC,Ihanu,Kilosa Mufindi Dispensary,110982-6,PUBLIC
+Iringa,Mufindi DC,Ihowanza,Ihowanza Dispensary,101622-9,PUBLIC
+Iringa,Mufindi DC,Ihowanza,Kwatwanga Dispensary,103395-0,PUBLIC
+Iringa,Mufindi DC,Ikweha,Ikweha Dispensary,101698-9,PUBLIC
+Iringa,Mufindi DC,Ikweha,Ugenza Dispensary,108024-1,PUBLIC
+Iringa,Mufindi DC,Itandula,Iramba Dispensary,109841-7,PUBLIC
+Iringa,Mufindi DC,Kasanga,Kasanga Health Center,102400-9,PUBLIC
+Iringa,Mufindi DC,Kibengu,Igeleke Dispensary,101540-3,GOT
+Iringa,Mufindi DC,Kibengu,Ilogombe Dispensary,101748-2,PUBLIC
+Iringa,Mufindi DC,Kibengu,Kipanga Dispensary,102993-3,GOT
+Iringa,Mufindi DC,Kibengu,Usokami Health Center,108184-3,PUBLIC
+Iringa,Mufindi DC,Luhunga,Luhunga Dispensary,103676-3,PUBLIC
+Iringa,Mufindi DC,Luhunga,Madisi CTC Medical Clinic,111460-2,PUBLIC
+Iringa,Mufindi DC,Makungu,Makungu VA Dispensary,104143-3,GOT
+Iringa,Mufindi DC,Makungu,Mgololo Health Center,104781-0,PUBLIC
+Iringa,Mufindi DC,Malangali,Malangali Health Center,104166-4,PUBLIC
+Iringa,Mufindi DC,Mapanda,Mapanda Dispensary,104294-4,PUBLIC
+Iringa,Mufindi DC,Mapanda,Ukami Dispensary,108051-4,PUBLIC
+Iringa,Mufindi DC,Mbalamaziwa,Mbalamaziwa Health Center,111319-0,PUBLIC
+Iringa,Mufindi DC,Mbalamaziwa,Nyanyembe VA Dispensary,106792-5,PUBLIC
+Iringa,Mufindi DC,Mdabulo,Mdabulo Dispensary,104700-0,PUBLIC
+Iringa,Mufindi DC,Mninga,Lugoda Hospital at District Level,103646-6,PUBLIC
+Iringa,Mufindi DC,Mninga,Mninga Dispensary,105252-1,PUBLIC
+Iringa,Mufindi DC,Mtambula,Mtambula Dispensary,109857-3,PUBLIC
+Iringa,Mufindi DC,Mtambula,Nyakipambo Dispensary,106677-8,PUBLIC
+Iringa,Mufindi DC,Mtwango,Mpanga Dispensary,105344-6,PUBLIC
+Iringa,Mufindi DC,Mtwango,Sawala Dispensary,107310-5,PUBLIC
+Iringa,Mufindi DC,Mtwango,St. Charles Health Center,102577-4,PUBLIC
+Iringa,Mufindi DC,Nyololo,Nyololo Health Center,106855-0,PUBLIC
+Iringa,Mufindi DC,Sadani,Ihanzuntwa Dispensary,101612-0,PUBLIC
+Iringa,Mufindi DC,Sadani,Sadani Health Center,107224-8,PUBLIC
+Kagera,Bukoba MC,Bakoba,Buyekera Policeline Dispensary,100630-3,PNP
+Kagera,Bukoba MC,Miembeni,Magereza Dispensary,103927-0,PNP
+Kagera,Karagwe DC,Kayanga,Kayanga Prison Dispensary,102514-7,PNP
+Kagera,Karagwe DC,Kihanga,Kitengule Prison Dispensary,103172-3,PNP
+Katavi,Mpanda MC,Kashaulili,Police Katavi Dispensary,120535-0,PNP
+Katavi,Mpanda MC,Mpanda Hotel,Magereza Dispensary,108682-6,PNP
+Kigoma,Kigoma Ujiji MC,Bangwe,Magereza Dispensary,110136-9,PNP
+Kigoma,Kigoma Ujiji MC,Bangwe,Police Dispensary,107017-6,PNP
+Kilimanjaro,Moshi MC,Karanga,Magereza Dispensary,103919-7,PNP
+Kilimanjaro,Moshi MC,Kilimanjaro,Chuo Cha Polisi Health Center,100894-5,PNP
+Kilimanjaro,Moshi MC,Kiusa,Police Line Dispensary,107014-3,PNP
+Lindi,Kilwa DC,Chumo,Chumo Dispensary,100888-7,PUBLIC
+Lindi,Kilwa DC,Kinjumbi,Somanga Dispensary,107526-6,PUBLIC
+Lindi,Kilwa DC,Kipatimu,St. Martins Hospital at District Level,102997-4,PUBLIC
+Lindi,Kilwa DC,Kirnjernje,Mtandi Dispensary,105532-6,PUBLIC
+Lindi,Kilwa DC,Kivinjesingino,Kinyonga Hospital - District Hospital,102980-0,PUBLIC
+Lindi,Kilwa DC,Kivinjesingino,Matandu Dispensary,104446-0,PUBLIC
+Lindi,Kilwa DC,Kivinjesingino,Nangurukuru Dispensary,106180-3,PUBLIC
+Lindi,Kilwa DC,Lihimalyao,Lihimalyao Dispensary,103509-6,PUBLIC
+Lindi,Kilwa DC,Likawage,Likawage Dispensary,103513-8,PUBLIC
+Lindi,Kilwa DC,Mandawa,Kiwawa Dispensary,103229-1,PUBLIC
+Lindi,Kilwa DC,Mandawa,Mandawa Dispensary,104225-8,PUBLIC
+Lindi,Kilwa DC,Mandawa,Mavuji Dispensary,104501-2,PUBLIC
+Lindi,Kilwa DC,Masoko,Masoko Health Center,104419-7,PUBLIC
+Lindi,Kilwa DC,Mingumbi,Mingumbi Dispensary,104946-9,PUBLIC
+Lindi,Kilwa DC,Nanjirinji,Nakiu Dispensary,106088-8,PUBLIC
+Lindi,Kilwa DC,Nanjirinji,Nanjirinji Health Center,106185-2,PUBLIC
+Lindi,Kilwa DC,Njinjo,Njinjo Health Center,106495-5,PUBLIC
+Lindi,Kilwa DC,Pande Mikoma,Pande Health Center,106962-4,PUBLIC
+Lindi,Kilwa DC,Songosongo,Songosongo Dispensary,107546-4,PUBLIC
+Lindi,Kilwa DC,Tingi,Tingi Health Center,110331-6,PUBLIC
+Lindi,Lindi MC,Chikonji,Chikonji Dispensary,100802-8,PUBLIC
+Lindi,Lindi MC,Jamhuri,Tulieni Dispensary,107901-1,PUBLIC
+Lindi,Lindi MC,Kilangala,Kilangala Dispensary,102816-6,PUBLIC
+Lindi,Lindi MC,Kilolambwani,Mvuleni Dispensary,105771-0,PUBLIC
+Lindi,Lindi MC,Kitomanga,Kitomanga Health Center,103186-3,PUBLIC
+Lindi,Lindi MC,Makonde,Town Health Center,107872-4,PUBLIC
+Lindi,Lindi MC,Matimba,Moka Dispensary,105274-5,PUBLIC
+Lindi,Lindi MC,Mbanja,Mbanja Dispensary,104570-7,PUBLIC
+Lindi,Lindi MC,Mchinga,Mchinga Dispensary,104691-1,PUBLIC
+Lindi,Lindi MC,Mikumbi,Brigita PolyClinic,100373-0,PUBLIC
+Lindi,Lindi MC,Mikumbi,Police Dispensary,107009-3,PNP
+Lindi,Lindi MC,Milola,Milola Dispensary,104933-7,PUBLIC
+Lindi,Lindi MC,Mingoyo,Mingoyo Dispensary,104945-1,PUBLIC
+Lindi,Lindi MC,Mingoyo,Mnazi Mmoja Health Center,112479-1,PUBLIC
+Lindi,Lindi MC,Mipingo,Mipingo Dispensary,104959-2,PUBLIC
+Lindi,Lindi MC,Msinjahili,Kitunda Dispensary,109261-8,PUBLIC
+Lindi,Lindi MC,Msinjahili,Magereza Dispensary,103931-2,PNP
+Lindi,Lindi MC,Mtanda,Kineng'ene Health Center,102940-4,PUBLIC
+Lindi,Lindi MC,Nachingwea,Nachingwea Dispensary,106062-3,PUBLIC
+Lindi,Lindi MC,Ng'apa,Ng'apa Dispensary,106348-6,PUBLIC
+Lindi,Lindi MC,Rahaleo,Sokoine Hospital - Regional Referral Hospital,107517-5,PUBLIC
+Lindi,Lindi MC,Rasbura,Mitwero Dispensary,105006-1,PUBLIC
+Lindi,Lindi MC,Rutamba,Kinyope Dispensary,110263-1,PUBLIC
+Lindi,Lindi MC,Rutamba,Rutamba Health Center,107178-6,PUBLIC
+Lindi,Lindi MC,Tandangongoro,Narunyu Dispensary,106206-6,PUBLIC
+Lindi,Liwale DC,Barikiwa,Barikiwa Dispensary,100330-0,PUBLIC
+Lindi,Liwale DC,Kibutuka,Kibutuka Health Center,102631-9,PUBLIC
+Lindi,Liwale DC,Kimambi,Kimambi Dispensary,102894-3,PUBLIC
+Lindi,Liwale DC,Lilombe,Lilombe Dispensary,110810-9,PUBLIC
+Lindi,Liwale DC,Liwale Mjini,Liwale District Hospital,103562-5,PUBLIC
+Lindi,Liwale DC,Mbaya,Mbaya Dispensary,104582-2,PUBLIC
+Lindi,Liwale DC,Mirui,Mirui Dispensary,104966-7,PUBLIC
+Lindi,Liwale DC,Ngongowele,Ngongowele Dispensary,106414-6,PUBLIC
+Lindi,Mtama DC,Chiponda,Chiponda Health Center,100838-2,PUBLIC
+Lindi,Mtama DC,Kiwalala,Mahumbika Dispensary,104033-6,PUBLIC
+Lindi,Mtama DC,Longa,Mtua Health Center,105595-3,PUBLIC
+Lindi,Mtama DC,Majengo,Mtama Dispensary,105525-0,PUBLIC
+Lindi,Mtama DC,Mandwanga,Chiuta Dispensary,100859-8,PUBLIC
+Lindi,Mtama DC,Mnara,Mkanga II Dispensary,105051-7,PUBLIC
+Lindi,Mtama DC,Mnara,Ntene Dispensary,110168-2,PUBLIC
+Lindi,Mtama DC,Mnolela,Mnolela Dispensary,105255-4,PUBLIC
+Lindi,Mtama DC,Mtua,Kilimahewa Dispensary,102832-3,PUBLIC
+Lindi,Mtama DC,Nachunyu,Pangaboi Health Center,106964-0,PUBLIC
+Lindi,Mtama DC,Namangwale,Namangale Dispensary,106106-8,PUBLIC
+Lindi,Mtama DC,Namupa,Namupa Dispensary,106157-1,PUBLIC
+Lindi,Mtama DC,Nyangamara,Nyangamara Health Center,106764-4,PUBLIC
+Lindi,Mtama DC,Nyangao,Nyangao Hospital at District Level,107643-9,PUBLIC
+Lindi,Mtama DC,Nyengedi,Nyengedi Dispensary,106842-8,PUBLIC
+Lindi,Mtama DC,Pangatena,Madangwa Dispensary,103845-4,PUBLIC
+Lindi,Mtama DC,Sudi,Sudi Dispensary,107651-2,PUBLIC
+Lindi,Mtama DC,Ward not set,KIWALALA Dispensary,110332-4,PUBLIC
+Lindi,Mtama DC,Ward not set,LINDI District Hospital,113579-7,PUBLIC
+Lindi,Mtama DC,Ward not set,MTAMA Health Center,120686-1,PUBLIC
+Lindi,Nachingwea DC,Chiola,Chiola Dispensary,100833-3,PUBLIC
+Lindi,Nachingwea DC,Kiegei,Kiegei Dispensary,102677-2,PUBLIC
+Lindi,Nachingwea DC,Kilima Rondo,Kilimarondo Health Center,102845-5,PUBLIC
+Lindi,Nachingwea DC,Lionja,Lionja Dispensary,103536-9,PUBLIC
+Lindi,Nachingwea DC,Marambo,Marambo Health Center,104312-4,PUBLIC
+Lindi,Nachingwea DC,Mbondo,Mbondo Dispensary,104628-3,PUBLIC
+Lindi,Nachingwea DC,Minerongongo,Mnero Hospital at District Level,109262-6,PUBLIC
+Lindi,Nachingwea DC,Mkoka,Rweje Dispensary,107201-6,PUBLIC
+Lindi,Nachingwea DC,Mkotokuyana,MKOTOKUYANA Dispensary,105115-0,PUBLIC
+Lindi,Nachingwea DC,Mpiruka,Mpiruka Dispensary,105381-8,PUBLIC
+Lindi,Nachingwea DC,Mtua,Mtua Dispensary,105594-6,PUBLIC
+Lindi,Nachingwea DC,Nachingwea,Tunduru Ya Leo Dispensary,107947-4,PUBLIC
+Lindi,Nachingwea DC,Naipanga,Naipanga Health Center,106079-7,PUBLIC
+Lindi,Nachingwea DC,Naipingo,Kihuwe Dispensary,102753-1,PUBLIC
+Lindi,Nachingwea DC,Namapwia,Namapwia Dispensary,106110-0,PUBLIC
+Lindi,Nachingwea DC,Nangowe,Mwenge Dispensary,106003-7,PUBLIC
+Lindi,Nachingwea DC,Nditi,Nditi Dispensary,110248-2,PUBLIC
+Lindi,Nachingwea DC,Ruponda,Ruponda Dispensary,107166-1,PUBLIC
+Lindi,Nachingwea DC,Ugawaji,Nachingwea Hospital - District Hospital,106063-1,PUBLIC
+Lindi,Ruangwa DC,Chienjele,Chienjere Dispensary,100785-5,PUBLIC
+Lindi,Ruangwa DC,Chinongwe,Chinongwe Dispensary,100828-3,PUBLIC
+Lindi,Ruangwa DC,Chinongwe,Likwachu Dispensary,103523-7,PUBLIC
+Lindi,Ruangwa DC,Chunyu,Chunyu Dispensary,100892-9,PUBLIC
+Lindi,Ruangwa DC,Likunja,Likunja Dispensary,103518-7,PUBLIC
+Lindi,Ruangwa DC,Luchelegwa,Luchelegwa Health Center,103616-9,PUBLIC
+Lindi,Ruangwa DC,Makanjiro,Makanjiro Dispensary,104085-6,PUBLIC
+Lindi,Ruangwa DC,Mandawa,Mandawa Health Center,104226-6,PUBLIC
+Lindi,Ruangwa DC,Matambarale,Matambalale Dispensary,104445-2,PUBLIC
+Lindi,Ruangwa DC,Mbekenyera,Mbekenyera Health Center,104588-9,PUBLIC
+Lindi,Ruangwa DC,Mnacho,Mnacho Dispensary,105233-1,PUBLIC
+Lindi,Ruangwa DC,Mnacho,Nandagala Health Center,111730-8,PUBLIC
+Lindi,Ruangwa DC,Nachingwea,RUANGWA District Hospital,114821-2,PUBLIC
+Lindi,Ruangwa DC,Nachingwea,Ruangwa Mjini Health Center,107118-2,PUBLIC
+Lindi,Ruangwa DC,Nambilanje,Nambilanje Dispensary,106125-8,PUBLIC
+Lindi,Ruangwa DC,Namichiga,Namichiga Dispensary,106134-0,PUBLIC
+Lindi,Ruangwa DC,Nandagala,Namahema Dispensary,106099-5,PUBLIC
+Lindi,Ruangwa DC,Nanganga,Mtakuja Dispensary,105520-1,PUBLIC
+Lindi,Ruangwa DC,Nanganga,Nanganga Dispensary,106172-0,PUBLIC
+Lindi,Ruangwa DC,Narung'ombe,Narung'ombe Dispensary,106205-8,PUBLIC
+Lindi,Ruangwa DC,Nkowe,Nkowe Health Center,106540-8,PUBLIC
+Manyara,Babati TC,Babati,Magereza Dispensary,103920-5,PNP
+Manyara,Babati TC,Bagara,Polisi Dispensary,107021-8,PNP
+Mara,Musoma MC,Mukendo,Magereza Dispensary,103934-6,PNP
+Mara,Musoma MC,Mukendo,Musoma Police Dispensary,105722-3,PNP
+Mbeya,Mbeya CC,Forest,Ruanda Prison Dispensary,107117-4,PNP
+Mbeya,Mbeya CC,Mbalizi RD,F.F.U Dispensary,101116-2,PNP
+Mbeya,Rungwe DC,Nkunga,Kibwe Dispensary,102635-0,PNP
+Mjini Magharibi,Mjini,Ward not set,Mafunzo Dispensary,Z24020700,PNP
+Mjini Magharibi,Mjini,Ward not set,Ziwani Police PHCU,Z24020102,PNP
+Morogoro,Gairo DC,Chakwale,Chakwale Dispensary,100699-8,PUBLIC
+Morogoro,Gairo DC,Gairo,Gairo District Hospital,114145-6,PUBLIC
+Morogoro,Gairo DC,Gairo,Gairo Health Center,101168-3,PUBLIC
+Morogoro,Gairo DC,Idibo,Leshata Dispensary,103486-7,PUBLIC
+Morogoro,Gairo DC,Iyogwe,Chogoali Dispensary,100871-3,PUBLIC
+Morogoro,Gairo DC,Iyogwe,Iyogwe Dispensary,102044-5,PUBLIC
+Morogoro,Gairo DC,Kibedya,Kibedya Dispensary,102591-5,PUBLIC
+Morogoro,Gairo DC,Msingisi,Msingisi Dispensary,105474-1,PUBLIC
+Morogoro,Gairo DC,Rubeho,Kisitwi Dispensary,111861-1,PUBLIC
+Morogoro,Gairo DC,Rubeho,Rubeho Dispensary,107123-2,PUBLIC
+Morogoro,Ifakara TC,Kibaoni,Kibaoni Health Center,102583-2,PUBLIC
+Morogoro,Ifakara TC,Kiberege,Kiberege Dispensary,102595-6,PUBLIC
+Morogoro,Ifakara TC,Kiberege,Sagamaganga Dispensary,107227-1,PUBLIC
+Morogoro,Ifakara TC,Kiberege,Signali Dispensary,108482-1,PUBLIC
+Morogoro,Ifakara TC,Kidatu,Illovo Hospital at District Level,102873-7,PUBLIC
+Morogoro,Ifakara TC,Kidatu,Mkamba Health Center,105045-9,PUBLIC
+Morogoro,Ifakara TC,Kidatu,Msolwa Station Dispensary,105490-7,PUBLIC
+Morogoro,Ifakara TC,Kidatu,TANESCO Kidatu Dispensary,107741-1,PUBLIC
+Morogoro,Ifakara TC,Kisawasawa,Kisawasawa Health Center,103082-4,PUBLIC
+Morogoro,Ifakara TC,Lumemo,Michenga Dispensary,104816-4,PUBLIC
+Morogoro,Ifakara TC,Mang'ula,Mang'ula Health Center,104264-7,PUBLIC
+Morogoro,Ifakara TC,Mlabani,St. Francis Hospital at Regional Level,107585-2,PUBLIC
+Morogoro,Kilosa DC,Berega,Berega Hospital at District Level,100350-8,PUBLIC
+Morogoro,Kilosa DC,Dumila,Dakawa Dispensary,100945-5,PUBLIC
+Morogoro,Kilosa DC,Dumila,Dumila Dispensary,101039-6,PUBLIC
+Morogoro,Kilosa DC,Dumila,Dumila Health Center,112283-7,PUBLIC
+Morogoro,Kilosa DC,Dumila,St. Joseph Health Center,110835-6,PUBLIC
+Morogoro,Kilosa DC,Kasiki,Kilosa Hospital - District Hospital,102877-8,PUBLIC
+Morogoro,Kilosa DC,Kidete,Kidete Health Center,102658-2,PUBLIC
+Morogoro,Kilosa DC,Kidodi,Kidodi Health Center,102662-4,PUBLIC
+Morogoro,Kilosa DC,Kilangali,Kivungu Dispensary,103218-4,PUBLIC
+Morogoro,Kilosa DC,Kimamba ' B ',Kimamba Health Center,102892-7,PUBLIC
+Morogoro,Kilosa DC,Kisanga,Msange Mission Health Center,105437-8,PUBLIC
+Morogoro,Kilosa DC,Mabwerebwere,Mabwerebwere Dispensary,111290-3,PUBLIC
+Morogoro,Kilosa DC,Magomeni,Magomeni Dispensary,103978-3,PUBLIC
+Morogoro,Kilosa DC,Magubike,Magubike Health Center,103992-4,PUBLIC
+Morogoro,Kilosa DC,Mikumi,MIKUMI Health Center,112732-3,PUBLIC
+Morogoro,Kilosa DC,Mikumi,St. kizito Hospital at District Level,111050-1,PUBLIC
+Morogoro,Kilosa DC,Msowero,Msowero Dispensary,105502-9,PUBLIC
+Morogoro,Kilosa DC,Msowero,Mvumi Dispensary,105772-8,PUBLIC
+Morogoro,Kilosa DC,Rudewa,Rudewa Dispensary,107126-5,PUBLIC
+Morogoro,Kilosa DC,Ruhembe,Ruhembe Dispensary,107139-8,PUBLIC
+Morogoro,Kilosa DC,Tindiga,Tindiga Dispensary,107828-6,PUBLIC
+Morogoro,Kilosa DC,Ulaya,Ulaya Health Center,108070-4,PUBLIC
+Morogoro,Kilosa DC,Ward not set,Kisaki Health Center,121844-5,PUBLIC
+Morogoro,Kilosa DC,Ward not set,Kondoa Dispensary,111576-5,PUBLIC
+Morogoro,Kilosa DC,Ward not set,Malolo Dispensary,115187-7,PUBLIC
+Morogoro,Kilosa DC,Ward not set,Mvumi Health Center,114140-7,PUBLIC
+Morogoro,Malinyi DC,Itete,Itete Dispensary,101976-9,PUBLIC
+Morogoro,Malinyi DC,Kilosa kwa Mpepo,Kilosa Mpepo Dispensary,102879-4,PUBLIC
+Morogoro,Malinyi DC,Malinyi,Lugala Hospital at District Level,103630-0,PUBLIC
+Morogoro,Malinyi DC,Malinyi,MALINYI District Hospital,114652-1,PUBLIC
+Morogoro,Malinyi DC,Malinyi,Malinyi Dispensary,104180-5,PUBLIC
+Morogoro,Malinyi DC,Malinyi,Miwangani Dispensary,113568-0,PUBLIC
+Morogoro,Malinyi DC,Mtimbira,Mtimbira Health Center,105561-5,PUBLIC
+Morogoro,Malinyi DC,Ngoheranga,NGOHERANGA Health Center,113994-8,PUBLIC
+Morogoro,Malinyi DC,Ngoheranga,Tanga Dispensary,108483-9,PUBLIC
+Morogoro,Malinyi DC,Sofi,Kiswago Dispensary,103140-0,PUBLIC
+Morogoro,Malinyi DC,Sofi,Sofi Majiji Dispensary,107510-0,PUBLIC
+Morogoro,Mlimba DC,Chisano,Chisano Dispensary,100843-2,PUBLIC
+Morogoro,Mlimba DC,Chita,Chita Rural Dispensary,100848-1,PUBLIC
+Morogoro,Mlimba DC,Idete,Idete Dispensary,101473-7,PUBLIC
+Morogoro,Mlimba DC,Idete,Namwawala Dispensary,106160-5,PUBLIC
+Morogoro,Mlimba DC,Mbingu,Mbingu Dispensary,111186-3,PUBLIC
+Morogoro,Mlimba DC,Mchombe,Mkangawalo Dispensary,105052-5,PUBLIC
+Morogoro,Mlimba DC,Mchombe,Mngeta Health Center,105250-5,PUBLIC
+Morogoro,Mlimba DC,Mlimba,Mlimba Health Center,105207-5,PUBLIC
+Morogoro,Mlimba DC,Mngeta,MLIMBA DH District Hospital,114643-0,PUBLIC
+Morogoro,Mlimba DC,Mofu,Ikwambi Dispensary,112023-7,PUBLIC
+Morogoro,Mlimba DC,Mofu,Mofu Dispensary,105264-6,PUBLIC
+Morogoro,Mlimba DC,Utengule,Utengule Dispensary,108206-4,PUBLIC
+Morogoro,Mlimba DC,Ward not set,Ikule Dispensary,111056-8,PUBLIC
+Morogoro,Morogoro DC,Bwaki la Chini,Duthumi Health Center,101043-8,PUBLIC
+Morogoro,Morogoro DC,Kasanga,Kasanga Health Center,102401-7,PUBLIC
+Morogoro,Morogoro DC,Kinole,Kinole Dispensary,102959-4,PUBLIC
+Morogoro,Morogoro DC,Kiroka,Kiroka Health Center,103038-6,PUBLIC
+Morogoro,Morogoro DC,Kisaki,Kisaki Gomero Dispensary,103065-9,PUBLIC
+Morogoro,Morogoro DC,Kisaki,Kisaki Station Dispensary,103064-2,PUBLIC
+Morogoro,Morogoro DC,Mikese,Fulwe Dispensary,101159-2,PUBLIC
+Morogoro,Morogoro DC,Mkambarani,Mtego wa Simba Health Center,105544-1,PNP
+Morogoro,Morogoro DC,Mkuyuni,Mkuyuni Health Center,110708-5,PUBLIC
+Morogoro,Morogoro DC,Mngazi,Mngazi Dispensary,105249-7,PUBLIC
+Morogoro,Morogoro DC,Mtombozi,Mtombozi Dispensary,110399-3,PUBLIC
+Morogoro,Morogoro DC,Mvuha,Mogorogo District Hospital,114767-7,PUBLIC
+Morogoro,Morogoro DC,Mvuha,Mvuha Dispensary,110410-8,PUBLIC
+Morogoro,Morogoro DC,Ngerengere,Ngerengere Health Center,106374-2,PUBLIC
+Morogoro,Morogoro DC,Tawa,Tawa Health Center,110356-3,PUBLIC
+Morogoro,Morogoro DC,Tununguo,Tununguo Dispensary,110421-5,PUBLIC
+Morogoro,Morogoro MC,Bigwa,Mgolole Health Center,110307-6,PUBLIC
+Morogoro,Morogoro MC,Boma,Morogoro Hospital - Regional Referral Hospital,105299-2,PUBLIC
+Morogoro,Morogoro MC,Boma,Police FFU Dispensary,107012-7,PNP
+Morogoro,Morogoro MC,Kichangani,St Karoli Luanga Dispensary,110292-0,PUBLIC
+Morogoro,Morogoro MC,Kihonda,Kihonda Health Center,102744-0,PUBLIC
+Morogoro,Morogoro MC,Kihonda,Kihonda Magereza Dispensary,102745-7,PNP
+Morogoro,Morogoro MC,Kihonda,OPD-MMC Health Center,112167-2,PUBLIC
+Morogoro,Morogoro MC,Kilakala,St.Thomas Health Center,110291-2,PUBLIC
+Morogoro,Morogoro MC,Kingo,Uhuru Health Center,108543-0,PUBLIC
+Morogoro,Morogoro MC,Kingolwira,Kingolwira Health Center,102949-5,PUBLIC
+Morogoro,Morogoro MC,Mafiga,Mafiga Health Center,110290-4,PUBLIC
+Morogoro,Morogoro MC,Mazimbu,Holy Cross Health Center,110131-0,PUBLIC
+Morogoro,Morogoro MC,Mazimbu,MICO Kihonda Dispensary,108513-3,PUBLIC
+Morogoro,Morogoro MC,Mazimbu,Malipula Dispensary,104181-3,PUBLIC
+Morogoro,Morogoro MC,Mazimbu,Shalom Health Center,110427-2,PUBLIC
+Morogoro,Morogoro MC,Mazimbu,Sokoine University Hospital,112876-8,PUBLIC
+Morogoro,Morogoro MC,Mikese,Mikese Health Center,104898-2,PUBLIC
+Morogoro,Morogoro MC,Mji Mpya,Mji Mpya Dispensary,105025-1,PUBLIC
+Morogoro,Morogoro MC,Mwembesongo,Aljamih Dispensary,110303-5,PUBLIC
+Morogoro,Morogoro MC,Mwembesongo,Mwembesongo Dispensary,105999-7,PUBLIC
+Morogoro,Morogoro MC,Sultan Area,Morogoro Hospital at District Level,107330-3,PUBLIC
+Morogoro,Morogoro MC,Uwanja wa Taifa,RC,110428-0,PUBLIC
+Morogoro,Morogoro MC,Uwanja wa Taifa,Sabasaba Health Center,107215-6,PUBLIC
+Morogoro,Morogoro MC,Ward not set,Kisemu Health Center,121077-2,PUBLIC
+Morogoro,Morogoro MC,Ward not set,Mashaka Dispensary,123503-5,PUBLIC
+Morogoro,Morogoro MC,Ward not set,Name not set (HFR 123065-5),123065-5,PUBLIC
+Morogoro,Mvomero DC,Diongoya,Lusanga Dispensary,103751-4,PUBLIC
+Morogoro,Mvomero DC,Diongoya,Turiani Hospital at District Level,107959-9,PUBLIC
+Morogoro,Mvomero DC,Doma,Doma Dispensary,100993-5,PUBLIC
+Morogoro,Mvomero DC,Hembeti,Mkindo Dispensary,105072-3,PUBLIC
+Morogoro,Mvomero DC,Kanga,Kanga Dispensary,102316-7,PUBLIC
+Morogoro,Mvomero DC,Kanga,Mziha Dispensary,106051-6,PUBLIC
+Morogoro,Mvomero DC,Kibati,Kibati Health Center,102589-9,PUBLIC
+Morogoro,Mvomero DC,Kibati,Pemba Dispensary,106986-3,PUBLIC
+Morogoro,Mvomero DC,Langali,Mgeta Health Center,104776-0,PUBLIC
+Morogoro,Mvomero DC,Langali,Mgeta Mission Dispensary,104777-8,PUBLIC
+Morogoro,Mvomero DC,Maskati,Ndole Dispensary,106261-1,PUBLIC
+Morogoro,Mvomero DC,Melela,Mangae Dispensary,104243-1,PUBLIC
+Morogoro,Mvomero DC,Melela,Melela Health Center,104725-7,PUBLIC
+Morogoro,Mvomero DC,Mlali,Mlali Health Center,105178-8,PUBLIC
+Morogoro,Mvomero DC,Mlali,Mlali Mission Dispensary,111045-1,PUBLIC
+Morogoro,Mvomero DC,Mtibwa,Madizini Dispensary,110882-8,PUBLIC
+Morogoro,Mvomero DC,Mtibwa,Mtibwa Hospital at District Level,105558-1,PUBLIC
+Morogoro,Mvomero DC,Mvomero,Makuyu Dispensary,104151-6,PUBLIC
+Morogoro,Mvomero DC,Mvomero,Milama Mission Health Center,104925-3,PUBLIC
+Morogoro,Mvomero DC,Mvomero,Mvomero District Hospital,112085-6,PUBLIC
+Morogoro,Mvomero DC,Mvomero,Mvomero Health Center,105767-8,PUBLIC
+Morogoro,Mvomero DC,Mvomero,Wami Dakawa Dispensary,108305-4,PUBLIC
+Morogoro,Mvomero DC,Mzumbe,Mzumbe Health Center,106056-5,PUBLIC
+Morogoro,Mvomero DC,Sungaji,Chazi Health Center,100755-8,PUBLIC
+Morogoro,Mvomero DC,Ward not set,Kunke Dispensary,114158-9,PUBLIC
+Morogoro,Mvomero DC,Ward not set,Mkulazi Health Center,120477-5,PUBLIC
+Morogoro,Ulanga DC,Euga,Ebuyu Dispensary,101056-0,PUBLIC
+Morogoro,Ulanga DC,Iragua,Iragua Dispensary,101844-9,PUBLIC
+Morogoro,Ulanga DC,Iragua,Iragua R.C Dispensary,101845-6,PUBLIC
+Morogoro,Ulanga DC,Kichangani,Kichangani Dispensary,102642-6,PUBLIC
+Morogoro,Ulanga DC,Lukande,Lukande Dispensary,103681-3,PUBLIC
+Morogoro,Ulanga DC,Lupiro,Lupiro Health Center,103741-5,PUBLIC
+Morogoro,Ulanga DC,Mawasiliano,Mahenge Hospital - District Hospital,104019-5,PUBLIC
+Morogoro,Ulanga DC,Mbuga,Mbuga Dispensary,104642-4,PUBLIC
+Morogoro,Ulanga DC,Milola,Milola Dispensary,111191-3,PUBLIC
+Morogoro,Ulanga DC,Minepa,Kivukoni Dispensary,110409-0,PUBLIC
+Morogoro,Ulanga DC,Msogezi,Chikuti Dispensary,100809-3,PUBLIC
+Morogoro,Ulanga DC,Mwaya,Mwaya Health Center,105984-9,PUBLIC
+Morogoro,Ulanga DC,Sali,Ruaha RC Dispensary,107110-9,PUBLIC
+Mtwara,Masasi DC,Chigugu,Mbemba Dispensary,104592-1,PUBLIC
+Mtwara,Masasi DC,Chikolopola,Chikoropola Dispensary,100804-4,PUBLIC
+Mtwara,Masasi DC,Chiungutwa,Chiungutwa Health Center,100858-0,PUBLIC
+Mtwara,Masasi DC,Chiungutwa,Mpeta Dispensary,105366-9,PUBLIC
+Mtwara,Masasi DC,Chiwale,Chiwale Health Center,100861-4,PUBLIC
+Mtwara,Masasi DC,Chiwale,Nanyindwa Dispensary,106195-1,PUBLIC
+Mtwara,Masasi DC,Lipumburu,Lupaso Health Center,103731-6,PUBLIC
+Mtwara,Masasi DC,Lukuledi,Chikunja Dispensary,100808-5,GOT
+Mtwara,Masasi DC,Lukuledi,Lukuledi Dispensary,103694-6,PUBLIC
+Mtwara,Masasi DC,Lukuledi,Nasindi Dispensary,106208-2,PUBLIC
+Mtwara,Masasi DC,Lulindi,Lulindi Dispensary,103704-3,PUBLIC
+Mtwara,Masasi DC,Mbuyuni,MASASI District Hospital,113932-8,PUBLIC
+Mtwara,Masasi DC,Mchauru,Namombwe Health Center,106148-0,PUBLIC
+Mtwara,Masasi DC,Mkululu,Mkululu Dispensary,105127-5,PUBLIC
+Mtwara,Masasi DC,Mlingula,Chikoweti Dispensary,100805-1,PUBLIC
+Mtwara,Masasi DC,Mnavira,Mnavira Dispensary,105239-8,PUBLIC
+Mtwara,Masasi DC,Mwena,Mwena Dispensary,111778-7,GOT
+Mtwara,Masasi DC,Mwena,Ndanda Hospital at Regional Level,107571-2,PUBLIC
+Mtwara,Masasi DC,Mwena,Tumaini Dispensary,107917-7,PUBLIC
+Mtwara,Masasi DC,Namajani,Namajani Dispensary,106100-1,PUBLIC
+Mtwara,Masasi DC,Namalenga,Nagaga Health Center,106068-0,PUBLIC
+Mtwara,Masasi DC,Namatutwe,Chingulungulu Dispensary,100825-9,PUBLIC
+Mtwara,Masasi DC,Namatutwe,Namatutwe Dispensary,106115-9,PUBLIC
+Mtwara,Masasi DC,Nanganga,Tulizo Dispensary,107903-7,PUBLIC
+Mtwara,Masasi DC,Nanjota,Mijelejele Dispensary,104894-1,PUBLIC
+Mtwara,Masasi DC,Nanjota,Nanjota Dispensary,106186-0,PUBLIC
+Mtwara,Masasi DC,Ward not set,Mpindimbi Dispensary,105374-3,PUBLIC
+Mtwara,Masasi TC,Marika,Mumbaka Dispensary,105679-5,PUBLIC
+Mtwara,Masasi TC,Mkomaindo,Mkomaindo Hospital - District Hospital,105093-9,PUBLIC
+Mtwara,Masasi TC,Mkuti,Mkuti Dispensary,105151-5,PUBLIC
+Mtwara,Masasi TC,Mpindimbi,Chisegu Dispensary,100844-0,PUBLIC
+Mtwara,Masasi TC,Mwenge Mtapika,Mbonde Health Center,104627-5,PUBLIC
+Mtwara,Masasi TC,Nyasa,silabu Dispensary,111401-6,PUBLIC
+Mtwara,Masasi TC,Sululu,Makulani Dispensary,104140-9,PUBLIC
+Mtwara,Masasi TC,Ward not set,Mtandi Health Centre,121338-8,PUBLIC
+Mtwara,Mtwara DC,Dihimba,Dihimba Dispensary,100976-0,PUBLIC
+Mtwara,Mtwara DC,Kitere,Kitere Health Center,103175-6,PUBLIC
+Mtwara,Mtwara DC,Libobe,Libobe Dispensary,110247-4,PUBLIC
+Mtwara,Mtwara DC,Madimba,Madimba Dispensary,103855-3,PUBLIC
+Mtwara,Mtwara DC,Madimba,Msimbati Dispensary,105468-3,PUBLIC
+Mtwara,Mtwara DC,Mahurunga,Mahurunga Health Center,104035-1,PUBLIC
+Mtwara,Mtwara DC,Mayanga,Msijute Dispensary,110246-6,PUBLIC
+Mtwara,Mtwara DC,Mbawala,Mbawala Dispensary,104580-6,PUBLIC
+Mtwara,Mtwara DC,Msanga Mkuu,Msangamkuu Dispensary,105433-7,PUBLIC
+Mtwara,Mtwara DC,Msanga Mkuu,Nalingu Dispensary,106094-6,PUBLIC
+Mtwara,Mtwara DC,Nanguruwe,Nanguruwe District Hospital,106181-1,PUBLIC
+Mtwara,Mtwara DC,Naumbu,Namgogoli Dispensary,106132-4,PUBLIC
+Mtwara,Mtwara DC,Ndumbwe,Mpapura Dispensary,105351-1,PUBLIC
+Mtwara,Mtwara DC,Tangazo,KILAMBO Health Center,114338-7,PUBLIC
+Mtwara,Mtwara DC,Tangazo,Tangazo Dispensary,107754-4,PUBLIC
+Mtwara,Mtwara DC,Ziwani,Ziwani Dispensary,108420-1,PUBLIC
+Mtwara,Mtwara MC,Chuno,Ligula Hospital - Regional Referral Hospital,103503-9,PUBLIC
+Mtwara,Mtwara MC,Likombe,Likombe Health Center,103516-1,PUBLIC
+Mtwara,Mtwara MC,Likombe,Mtawanya Dispensary,105540-9,PUBLIC
+Mtwara,Mtwara MC,Magengeni,Mikindani Health Center,104899-0,PUBLIC
+Mtwara,Mtwara MC,Mitengo,MTWARA SOUTHERN ZONE Hospital,120486-6,PUBLIC
+Mtwara,Mtwara MC,Naliendele,Naliendele Dispensary,106093-8,PUBLIC
+Mtwara,Mtwara MC,Shangani,Chuno Dispensary,111218-4,PUBLIC
+Mtwara,Mtwara MC,Shangani,Police Dispensary,107006-9,PNP
+Mtwara,Mtwara MC,Shangani,Sabato Dispensary,107217-2,PUBLIC
+Mtwara,Mtwara MC,Shangani,Shangani Dispensary,107396-4,PUBLIC
+Mtwara,Mtwara MC,Ufukoni,Magereza Dispensary,103922-1,PNP
+Mtwara,Mtwara MC,Ufukoni,Ufukoni Dispensary,108016-7,PUBLIC
+Mtwara,Mtwara MC,Vigaeni,Fajma Health Center,101123-8,PUBLIC
+Mtwara,Nanyamba TC,Hinju,Hinju Dispensary,101374-7,GOT
+Mtwara,Nanyamba TC,Kiromba,Kiromba juu Dispensary,103040-2,PUBLIC
+Mtwara,Nanyamba TC,Mnima,Mnima Dispensary,105251-3,PUBLIC
+Mtwara,Nanyamba TC,Mtiniko,Mtiniko Dispensary,105569-8,PUBLIC
+Mtwara,Nanyamba TC,Nanyamba,Dinyecha Health Center,110252-4,PUBLIC
+Mtwara,Nanyamba TC,Nanyamba,Nanyamba Health Center,106193-6,PUBLIC
+Mtwara,Nanyumbu DC,Chipuputa,Chipuputa Dispensary,100841-6,PUBLIC
+Mtwara,Nanyumbu DC,Likokona,Likokona Dispensary,103514-6,PUBLIC
+Mtwara,Nanyumbu DC,Likokona,Makong'ondera Dispensary,108625-5,PUBLIC
+Mtwara,Nanyumbu DC,Likokona,Michiga Health Center,104821-4,PUBLIC
+Mtwara,Nanyumbu DC,Lumesule,Lumesule Dispensary,103711-8,PUBLIC
+Mtwara,Nanyumbu DC,Mangaka,Mangaka District Hospital,104244-9,PUBLIC
+Mtwara,Nanyumbu DC,Maratani,Maratani Dispensary,104316-5,PUBLIC
+Mtwara,Nanyumbu DC,Masuguru,Masuguru Dispensary,104424-7,PUBLIC
+Mtwara,Nanyumbu DC,Masuguru,Mtambaswala Health Center,112056-7,PUBLIC
+Mtwara,Nanyumbu DC,Mikangaula,Mikangaula Dispensary,104896-6,PUBLIC
+Mtwara,Nanyumbu DC,Mkonona,Mkonona Dispensary,105111-9,PUBLIC
+Mtwara,Nanyumbu DC,Mnanje,Mikuva Dispensary,104920-4,PUBLIC
+Mtwara,Nanyumbu DC,Nandete,Nandete Dispensary,106167-0,PUBLIC
+Mtwara,Nanyumbu DC,Nangomba,Nangomba Dispensary,106176-1,PUBLIC
+Mtwara,Nanyumbu DC,Nanyumbu,Nanyumbu Health Center,108455-7,PUBLIC
+Mtwara,Nanyumbu DC,Sengenya,Mkumbaru Dispensary,105130-9,PUBLIC
+Mtwara,Nanyumbu DC,Sengenya,Sengenya Dispensary,107368-3,PUBLIC
+Mtwara,Newala DC,Chihangu,Chihangu Health Center,100795-4,PUBLIC
+Mtwara,Newala DC,Chitekete,Chitekete Dispensary,100851-5,PUBLIC
+Mtwara,Newala DC,Chiwonga,Chiwonga Dispensary,100867-1,PUBLIC
+Mtwara,Newala DC,Kitangari,Kitangari Health Center,103160-8,PUBLIC
+Mtwara,Newala DC,Makukwe,Makukwe Dispensary,104139-1,PUBLIC
+Mtwara,Newala DC,Mchemo,Lengo Dispensary,103481-8,PUBLIC
+Mtwara,Newala DC,Mkwedu,Mkwedu Health Center,110360-5,PUBLIC
+Mtwara,Newala DC,Mnyambe,Mnyambe Dispensary,105258-8,PUBLIC
+Mtwara,Newala DC,Mnyeu,Mnyeu Dispensary,105260-4,PUBLIC
+Mtwara,Newala DC,Mtunguru,Mtunguru Dispensary,105606-8,PUBLIC
+Mtwara,Newala TC,Makonga,Kilidu II Dispensary,102831-5,PUBLIC
+Mtwara,Newala TC,Makote,Makote Dispensary,104134-2,PUBLIC
+Mtwara,Newala TC,Mcholi II,Tawala Dispensary,107781-7,PUBLIC
+Mtwara,Newala TC,Mkunya,Chihanga Dispensary,100794-7,PUBLIC
+Mtwara,Newala TC,Mkunya,Mkunya Health Center,110412-4,PUBLIC
+Mtwara,Newala TC,Mtonya,Newala Hospital - District Hospital,106320-5,PUBLIC
+Mtwara,Tandahimba DC,Chikongola,Mahuta Health Center,104036-9,PUBLIC
+Mtwara,Tandahimba DC,Kitama,Kitama Dispensary,103150-9,PUBLIC
+Mtwara,Tandahimba DC,Luagala,Luagala Health Center,103599-7,PUBLIC
+Mtwara,Tandahimba DC,Maundo,Maundo Dispensary,104495-7,PUBLIC
+Mtwara,Tandahimba DC,Mchichira,Mchichira Dispensary,104690-3,PUBLIC
+Mtwara,Tandahimba DC,Mdimba Mnyoma,Mdimba Dispensary,104705-9,PUBLIC
+Mtwara,Tandahimba DC,Mihambwe,Mihambwe Dispensary,104888-3,PUBLIC
+Mtwara,Tandahimba DC,Mkonjowano,Mkonjowano Dispensary,105108-5,PUBLIC
+Mtwara,Tandahimba DC,Mkwiti,Mkwiti Dispensary,105170-5,PUBLIC
+Mtwara,Tandahimba DC,Namikupa,Namikupa Health Center,106139-9,PUBLIC
+Mtwara,Tandahimba DC,Nanhyanga,Nanyanga Dispensary,106194-4,PUBLIC
+Mtwara,Tandahimba DC,Tandahimba,Tandahimba Hospital - District Hospital,107736-1,PUBLIC
+Mwanza,Nyamagana MC,Butimba,Butimba Prison Dispensary,100620-4,PNP
+Mwanza,Nyamagana MC,Mbugani,Mabatini Police Dispensary,103816-5,PNP
+Njombe,Ludewa DC,Luana,Luana Dispensary,103602-9,PUBLIC
+Njombe,Ludewa DC,Ludende,Ludende Dispensary,103619-3,PUBLIC
+Njombe,Ludewa DC,Ludende,Maholong'wa Dispensary,104026-0,PUBLIC
+Njombe,Ludewa DC,Ludewa,Ludewa District Hospital,103620-1,PUBLIC
+Njombe,Ludewa DC,Lugarawa,Lugarawa Hospital at District Level,103637-5,PUBLIC
+Njombe,Ludewa DC,Luilo,Luilo Dispensary,103678-9,PUBLIC
+Njombe,Ludewa DC,Luilo,Luilo Health Centre,113842-9,PUBLIC
+Njombe,Ludewa DC,Lupanga,Lupanga Dispensary,103730-8,PUBLIC
+Njombe,Ludewa DC,Lupingu,Lupingu Dispensary,103740-7,PUBLIC
+Njombe,Ludewa DC,Madilu,Ilininda Dispensary,101743-3,PUBLIC
+Njombe,Ludewa DC,Madilu,Madilu Dispensary,103854-6,PUBLIC
+Njombe,Ludewa DC,Madilu,Manga Dispensary,104238-1,PUBLIC
+Njombe,Ludewa DC,Madope,Madope Dispensary,103863-7,PUBLIC
+Njombe,Ludewa DC,Makonde,Makonde Health Center,104120-1,PUBLIC
+Njombe,Ludewa DC,Manda,Manda Health Center,104219-1,PUBLIC
+Njombe,Ludewa DC,Masasi,Masasi Dispensary,109801-1,PUBLIC
+Njombe,Ludewa DC,Mavanga,Mavanga Dispensary,111193-9,PUBLIC
+Njombe,Ludewa DC,Mavanga,Mavanga Health Center,104499-9,PUBLIC
+Njombe,Ludewa DC,Mawengi,Madunda Health Center,103868-6,PUBLIC
+Njombe,Ludewa DC,Mawengi,Mawengi Dispensary,104511-1,PUBLIC
+Njombe,Ludewa DC,Milo,Milo Hospital at District Level,104931-1,PUBLIC
+Njombe,Ludewa DC,Mlangali,Kiyombo Dispensary,103239-0,PUBLIC
+Njombe,Ludewa DC,Mlangali,Mlangali Health Center,102013-0,PUBLIC
+Njombe,Ludewa DC,Mundindi,Amani Dispensary,100100-7,PUBLIC
+Njombe,Ludewa DC,Mundindi,Ibumi Dispensary,101455-4,PUBLIC
+Njombe,Ludewa DC,Mundindi,Mundindi Dispensary,105685-2,PUBLIC
+Njombe,Ludewa DC,Mundindi,Njelela Dispensary,106487-2,PUBLIC
+Njombe,Ludewa DC,Nkomang'ombe,Nkomang'ombe Dispensary,106533-3,PUBLIC
+Njombe,Ludewa DC,Ruhuhu,Ngelenge Dispensary,106368-4,PUBLIC
+Njombe,Makambako TC,Kitandililo,Kitandililo Dispensary,103157-4,PUBLIC
+Njombe,Makambako TC,Kitandililo,Mbugani Dispensary,104648-1,PUBLIC
+Njombe,Makambako TC,Lyamkena,Lyamkena Health Centre,114337-9,PUBLIC
+Njombe,Makambako TC,Mahongole,Kifumbe Dispensary,102684-8,PUBLIC
+Njombe,Makambako TC,Mjimwema,Makambako RC Dispensary,104073-2,PUBLIC
+Njombe,Makambako TC,Mlowa,Makambako Hospital,114076-3,PUBLIC
+Njombe,Makambako TC,Ubena,Makambako Health Center,104072-4,PUBLIC
+Njombe,Makambako TC,Utengule,Mavande Dispensary,104497-3,PUBLIC
+Njombe,Makambako TC,Utengule,St. Joseph Ikelu. Hospital at District Level,107600-9,PUBLIC
+Njombe,Makete DC,Bulongwa,Bulongwa Hospital at District Level,100544-6,PUBLIC
+Njombe,Makete DC,Ikuwo,Ikuwo Dispensary,101694-8,PUBLIC
+Njombe,Makete DC,Iniho,Iniho Dispensary,101811-8,PUBLIC
+Njombe,Makete DC,Ipelele,Ipelele Health Center,101826-6,PUBLIC
+Njombe,Makete DC,Ipepo,Maliwa Dispensary,104183-9,PUBLIC
+Njombe,Makete DC,Isapulano,Isapulano Dispensary,101891-0,PUBLIC
+Njombe,Makete DC,Iwawa,Makete Hospital - District Hospital,104101-1,PUBLIC
+Njombe,Makete DC,Kitulo,Kitulo Health Center,121256-2,PUBLIC
+Njombe,Makete DC,Kitulo,Ujuni Dispensary,108049-8,PUBLIC
+Njombe,Makete DC,Lupalilo,Lupalilo Dispensary,103728-2,PUBLIC
+Njombe,Makete DC,Lupila,Lupila Health Center,103739-9,PUBLIC
+Njombe,Makete DC,Mang'oto,Mang'oto Dispensary,104262-1,PUBLIC
+Njombe,Makete DC,Matamba,Matamba Health Center,104444-5,PUBLIC
+Njombe,Makete DC,Matamba,ST. Johns Health Center,107595-1,PUBLIC
+Njombe,Makete DC,Mbalatse,Mbalatse Dispensary,104556-6,PUBLIC
+Njombe,Makete DC,Mfumbi,Mfumbi Dispensary,104757-0,PUBLIC
+Njombe,Makete DC,Tandala,Ikonda Hospital at District Level,101667-4,PUBLIC
+Njombe,Njombe DC,Idamba,Iwafi Dispensary,102028-8,PUBLIC
+Njombe,Njombe DC,Idamba,Lwanzali Dispensary,103786-0,PUBLIC
+Njombe,Njombe DC,Igongolo,Igongolo Dispensary,101569-2,PUBLIC
+Njombe,Njombe DC,Ikondo,Ikondo Dispensary,101668-2,PUBLIC
+Njombe,Njombe DC,Ikondo,Ukalawa Dispensary,108050-6,PUBLIC
+Njombe,Njombe DC,Ikuna,IKUNA Health Center,109783-1,PUBLIC
+Njombe,Njombe DC,Ikuna,Ikuna Dispensary,101683-1,PUBLIC
+Njombe,Njombe DC,Ikuna,Msima Sayuni Dispensary,105465-9,PUBLIC
+Njombe,Njombe DC,Ikuna,Nyombo Dispensary,106857-6,PUBLIC
+Njombe,Njombe DC,Kichiwa,Ibumila Dispensary,101456-2,PUBLIC
+Njombe,Njombe DC,Kichiwa,Kichiwa Health Center,102647-5,PUBLIC
+Njombe,Njombe DC,Kidegembye,Image Dispensary,101778-9,PUBLIC
+Njombe,Njombe DC,Kidegembye,Kidegembye Dispensary,102655-8,PUBLIC
+Njombe,Njombe DC,Lupembe,Kanikelele Dispensary,102329-0,PUBLIC
+Njombe,Njombe DC,Lupembe,Lupembe Health Center,103736-5,PUBLIC
+Njombe,Njombe DC,Matembwe,Isoliwaya Dispensary,101924-9,PUBLIC
+Njombe,Njombe DC,Matembwe,Matembwe Health Center,108494-6,PUBLIC
+Njombe,Njombe DC,Matembwe,NJOMBE District Hospital,114054-0,PUBLIC
+Njombe,Njombe DC,Mfriga,Mfriga Dispensary,104755-4,PUBLIC
+Njombe,Njombe DC,Mtwango,SOVI Dispensary,121982-3,PUBLIC
+Njombe,Njombe DC,Ninga,Ninga Dispensary,106481-5,PUBLIC
+Njombe,Njombe DC,Ward not set,MTWANGO Health Center,111451-1,PUBLIC
+Njombe,Njombe TC,Ihanga,Iboya Dispensary,101449-7,PUBLIC
+Njombe,Njombe TC,Ihanga,Ihanga Health Center,101609-6,PUBLIC
+Njombe,Njombe TC,Iwungilo,Iwungiro Dispensary,102037-9,PUBLIC
+Njombe,Njombe TC,Iwungilo,Ngalanga Dispensary,109566-0,PUBLIC
+Njombe,Njombe TC,Iwungilo,Uliwa Health Center,108079-5,PUBLIC
+Njombe,Njombe TC,Kifanya,Kifanya Dispensary,102678-0,PUBLIC
+Njombe,Njombe TC,Kifanya,Lilombwi Dispensary,110294-6,PUBLIC
+Njombe,Njombe TC,Kifanya,Lwangu Dispensary,103784-5,PUBLIC
+Njombe,Njombe TC,Kifanya,Mikongo Dispensary,104909-7,PUBLIC
+Njombe,Njombe TC,Kifanya,Muungano Dispensary,105736-3,PUBLIC
+Njombe,Njombe TC,Lugenge,Kiyaula Dispensary,111677-1,PUBLIC
+Njombe,Njombe TC,Lugenge,Lugenge Dispensary,103640-9,PUBLIC
+Njombe,Njombe TC,Luponde,Igola Dispensary,101556-9,PUBLIC
+Njombe,Njombe TC,Luponde,Luponde Dispensary,103742-3,PUBLIC
+Njombe,Njombe TC,Luponde,Lusitu Dispensary,109434-1,PUBLIC
+Njombe,Njombe TC,Luponde,Miva Dispensary,105010-3,PUBLIC
+Njombe,Njombe TC,Makowo,Makowo Dispensary,104136-7,PUBLIC
+Njombe,Njombe TC,Makowo,Mamongolo Dispensary,104212-6,PUBLIC
+Njombe,Njombe TC,Matola,Boimanda Dispensary,110295-3,PUBLIC
+Njombe,Njombe TC,Matola,Matola Dispensary,104474-2,PUBLIC
+Njombe,Njombe TC,Matola,Mtila Dispensary,105560-7,PUBLIC
+Njombe,Njombe TC,Mjimwema,Anglican Health Center,100129-6,PUBLIC
+Njombe,Njombe TC,Mjimwema,Mjimwema Dispensary,105030-1,PUBLIC
+Njombe,Njombe TC,Mjimwema,St Mary's Wende Dispensary,112133-4,PUBLIC
+Njombe,Njombe TC,Njombe Mjini,Idundilanga Dispensary,101496-8,PUBLIC
+Njombe,Njombe TC,Njombe Mjini,Magereza Dispensary,103938-7,PNP
+Njombe,Njombe TC,Njombe Mjini,Matarawe Dispensary,113880-9,PUBLIC
+Njombe,Njombe TC,Njombe Mjini,Njombe Health Center,106502-8,PUBLIC
+Njombe,Njombe TC,Njombe Mjini,Zengerendete Dispensary,109486-1,PUBLIC
+Njombe,Njombe TC,Ramadhani,Itulike Dispensary,102005-6,PUBLIC
+Njombe,Njombe TC,Ramadhani,Njombe Hospital - District Hospital,106501-0,PUBLIC
+Njombe,Njombe TC,Ramadhani,Njombe Region Referral Hospital,113689-4,PUBLIC
+Njombe,Njombe TC,Ramadhani,Ramadhani Dispensary,109640-3,PUBLIC
+Njombe,Njombe TC,Ramadhani,Tanwat Hospital at District Level,107759-3,PUBLIC
+Njombe,Njombe TC,Ramadhani,Wikichi Dispensary,108369-0,PUBLIC
+Njombe,Njombe TC,Utalingolo,Ihalula Health Center,101604-7,PUBLIC
+Njombe,Njombe TC,Utalingolo,Utalingolo Dispensary,108198-3,PUBLIC
+Njombe,Njombe TC,Uwemba,Makanjaula Dispensary,104084-9,PUBLIC
+Njombe,Njombe TC,Uwemba,Uwemba Health Center,108228-8,PUBLIC
+Njombe,Njombe TC,Yakobi,Igominyi Dispensary,101568-4,PUBLIC
+Njombe,Njombe TC,Yakobi,Nundu Dispensary,106618-2,PUBLIC
+Njombe,Wanging'ombe DC,Igima,Igima Dispensary,101544-5,PUBLIC
+Njombe,Wanging'ombe DC,Igima,Mhaji Dispensary,104797-6,PUBLIC
+Njombe,Wanging'ombe DC,Igima,Nyumbanitu Dispensary,106863-4,PUBLIC
+Njombe,Wanging'ombe DC,Igosi,Igosi Dispensary,101571-8,PUBLIC
+Njombe,Wanging'ombe DC,Igwachanya,Igwachanya Dispensary,101597-3,PUBLIC
+Njombe,Wanging'ombe DC,Ilembula,Ilembula Hospital at District Level,101732-6,PUBLIC
+Njombe,Wanging'ombe DC,Imalinyi,Imalinyi Dispensary,101792-0,PUBLIC
+Njombe,Wanging'ombe DC,Kidugala,Kidugala Health Center,102668-1,PUBLIC
+Njombe,Wanging'ombe DC,Kijombe,Kijombe Dispensary,102764-8,PUBLIC
+Njombe,Wanging'ombe DC,Kipengere,Kipengere Health Center,102999-0,PUBLIC
+Njombe,Wanging'ombe DC,Makoga,Makoga Health Center,104108-6,PUBLIC
+Njombe,Wanging'ombe DC,Makoga,Uhekule Dispensary,108039-9,PUBLIC
+Njombe,Wanging'ombe DC,Mdandu,Itulahumba Dispensary,102004-9,PUBLIC
+Njombe,Wanging'ombe DC,Mdandu,Mdandu Dispensary,104702-6,PUBLIC
+Njombe,Wanging'ombe DC,Mdandu,WANGING'OMBE District Hospital,114394-0,PUBLIC
+Njombe,Wanging'ombe DC,Saja,Saja Dispensary,107231-3,PUBLIC
+Njombe,Wanging'ombe DC,Ulembwe,Ulembwe Dispensary,108073-8,PUBLIC
+Njombe,Wanging'ombe DC,Ulembwe,Usalule Dispensary,108161-1,PUBLIC
+Njombe,Wanging'ombe DC,Usuka,Usuka Dispensary,108190-0,PUBLIC
+Njombe,Wanging'ombe DC,Wanging'ombe,Inuka Rehabilitation Hospital at District Level,111932-0,PUBLIC
+Njombe,Wanging'ombe DC,Wanging'ombe,Wanging'ombe Health Center,108313-8,PUBLIC
+Pwani,Chalinze DC,Ubenazomozi,Ubena Prison Dispensary,107991-2,PNP
+Pwani,Kibaha TC,Tumbi,Police Dispensary,107010-1,PNP
+Rukwa,Sumbawanga MC,Mazwi,Polisi Dispensary,107019-2,PNP
+Ruvuma,Madaba DC,Gumbiro,Hanga ngadinda Dispensary,101318-4,PUBLIC
+Ruvuma,Madaba DC,Lituta,Madaba Health Center,103839-7,PUBLIC
+Ruvuma,Madaba DC,Mahanje,Mahanje Dispensary,104011-2,PUBLIC
+Ruvuma,Madaba DC,Matetereka,Matetereka Dispensary,104464-3,PUBLIC
+Ruvuma,Madaba DC,Matetereka,Maweso Dispensary,104516-0,PUBLIC
+Ruvuma,Madaba DC,Matumbi,Ifinga Dispensary,101498-4,PUBLIC
+Ruvuma,Madaba DC,Mkongotema,Lutukira Dispensary,103775-3,PUBLIC
+Ruvuma,Madaba DC,Mtyangimbole,Mtyangimbole Dispensary,105613-4,PUBLIC
+Ruvuma,Madaba DC,Wino,Igawisenga Dispensary,101536-1,PUBLIC
+Ruvuma,Madaba DC,Wino,Lilondo Dispensary,103527-8,PUBLIC
+Ruvuma,Madaba DC,Wino,Wino Dispensary,108373-2,PUBLIC
+Ruvuma,Mbinga DC,Amani Makolo,Amani makolo Dispensary,100112-2,PUBLIC
+Ruvuma,Mbinga DC,Kigonsera,Kigonsera Health Center,102726-7,PUBLIC
+Ruvuma,Mbinga DC,Litembo,Litembo Hospital at District Level,103548-4,PUBLIC
+Ruvuma,Mbinga DC,Litumbandyosi,Litumbandyosi Dispensary,103557-5,PUBLIC
+Ruvuma,Mbinga DC,Maguu,Maguu Health Center,104003-9,PUBLIC
+Ruvuma,Mbinga DC,Mapera,Mapera Health Center,104296-9,PUBLIC
+Ruvuma,Mbinga DC,Masumuni,ST. MARTIN DEPORES Dispensary,114097-9,PUBLIC
+Ruvuma,Mbinga DC,Matiri,Matiri Dispensary,104472-6,PUBLIC
+Ruvuma,Mbinga DC,Mkako,Mkako Dispensary,105036-8,PUBLIC
+Ruvuma,Mbinga DC,Mkumbi,Mkumbi Dispensary,105131-7,PUBLIC
+Ruvuma,Mbinga DC,Mpapa,Mpapa Health Center,105350-3,PUBLIC
+Ruvuma,Mbinga DC,Muungano,Kindimba Chini Health Center,102937-0,PUBLIC
+Ruvuma,Mbinga DC,Ngima,Ngima Dispensary,106383-3,PUBLIC
+Ruvuma,Mbinga DC,Ruanda,Ruanda Hospital at District Level,107116-6,PUBLIC
+Ruvuma,Mbinga DC,Ukata,Lundumato Dispensary,103721-7,PUBLIC
+Ruvuma,Mbinga DC,Ward not set,ILELA Dispensary,114474-0,PUBLIC
+Ruvuma,Mbinga TC,Betrehemu,St.Gabriel Dispensary,110218-5,PUBLIC
+Ruvuma,Mbinga TC,Kihungu,Said Said Kalembo Health Center,107210-7,PUBLIC
+Ruvuma,Mbinga TC,Kikolo,Kikolo Dispensary,102782-0,PUBLIC
+Ruvuma,Mbinga TC,Kilimani,Sepukila Dispensary,107375-8,PUBLIC
+Ruvuma,Mbinga TC,Kitanda,Kitanda Dispensary,103153-3,PUBLIC
+Ruvuma,Mbinga TC,Lusonga,Mbinga HAN Dispensary,104617-6,PUBLIC
+Ruvuma,Mbinga TC,Mbambi,Mbinga District Hospital - District Hospital,104616-8,PUBLIC
+Ruvuma,Mbinga TC,Mbangamao,Mbangamao Dispensary,104568-1,PUBLIC
+Ruvuma,Mbinga TC,Mbinga Mjini,Umati Dispensary,108091-0,PUBLIC
+Ruvuma,Mbinga TC,Mbinga Mjini A,St.Vicent Health Center,107641-3,PUBLIC
+Ruvuma,Mbinga TC,Mpepai,Mpepai Health Center,105360-2,PUBLIC
+Ruvuma,Mbinga TC,Myangayanga,Kindimba Dispensary,102936-2,PUBLIC
+Ruvuma,Mbinga TC,Myangayanga,Myangayanga Dispensary,106038-3,PUBLIC
+Ruvuma,Mbinga TC,Utiri,Utiri Dispensary,108216-3,PUBLIC
+Ruvuma,Namtumbo DC,Hanga,Hanga Health Center,101317-6,PUBLIC
+Ruvuma,Namtumbo DC,Ligera,Ligera Dispensary,103501-3,PUBLIC
+Ruvuma,Namtumbo DC,Likuyuseka,Likuyuseka Dispensary,109232-9,PUBLIC
+Ruvuma,Namtumbo DC,Litola,Litola Dispensary,103552-6,PUBLIC
+Ruvuma,Namtumbo DC,Luchili,Mkongo Health Center,105103-6,PUBLIC
+Ruvuma,Namtumbo DC,Lusewa,Ligunga Dispensary,103505-4,PUBLIC
+Ruvuma,Namtumbo DC,Lusewa,Lusewa Health Center,103754-8,PUBLIC
+Ruvuma,Namtumbo DC,Lusewa,Milonji Dispensary,104935-2,PUBLIC
+Ruvuma,Namtumbo DC,Mchomoro,Mchomoro Dispensary,104694-5,PUBLIC
+Ruvuma,Namtumbo DC,Mgombasi,Mgombasi Dispensary,104783-6,PUBLIC
+Ruvuma,Namtumbo DC,Mputa,Mputa Health Center,105396-6,PUBLIC
+Ruvuma,Namtumbo DC,Msindo,Msindo Health Center,105472-5,PUBLIC
+Ruvuma,Namtumbo DC,Namabengo,Namabengo Health Center,106097-9,PUBLIC
+Ruvuma,Namtumbo DC,Rwinga,Namtumbo Health Center,109216-2,PUBLIC
+Ruvuma,Namtumbo DC,Ward not set,KITANDA Dispensary (Mission),103154-1,PUBLIC
+Ruvuma,Nyasa DC,Chiwanda,Kwambe Dispensary,103370-3,PUBLIC
+Ruvuma,Nyasa DC,Chiwanda,Ng'ombo Dispensary,106407-0,PUBLIC
+Ruvuma,Nyasa DC,Kihagara,Kihagara Health Center,110395-1,PUBLIC
+Ruvuma,Nyasa DC,Kihagara,Tumbi Dispensary,107939-1,PUBLIC
+Ruvuma,Nyasa DC,Kilosa,Nyasa District Hospital,113726-4,PUBLIC
+Ruvuma,Nyasa DC,Kingerikiti,Kingerikiti Dispensary,102945-3,PUBLIC
+Ruvuma,Nyasa DC,Kingerikiti,Lumeme Dispensary,111852-0,PUBLIC
+Ruvuma,Nyasa DC,Liparamba,Liparamba Health Center,103539-3,PUBLIC
+Ruvuma,Nyasa DC,Liparamba,Mitomoni Dispensary,105001-2,PUBLIC
+Ruvuma,Nyasa DC,Lipingo,Lundo Dispensary,103719-1,PUBLIC
+Ruvuma,Nyasa DC,Lituhi,Lituhi Hospital at District Level,103555-9,PUBLIC
+Ruvuma,Nyasa DC,Lituhi,Litumbakuhamba Dispensary,103556-7,PUBLIC
+Ruvuma,Nyasa DC,Liuli,Mkali Dispensary,105043-4,PUBLIC
+Ruvuma,Nyasa DC,Liuli,St. Annes Hospital at District Level,103560-9,PUBLIC
+Ruvuma,Nyasa DC,Liwundi,Mkili Health Center,105068-1,PUBLIC
+Ruvuma,Nyasa DC,Luhangarasi,Luhangarasi Dispensary,103666-4,PUBLIC
+Ruvuma,Nyasa DC,Mbaha,Lundu Dispensary,103720-9,PUBLIC
+Ruvuma,Nyasa DC,Mbaha,Mbaha Dispensary,104553-3,PUBLIC
+Ruvuma,Nyasa DC,Mbambabay,Mbambabay Health Center,104564-0,PUBLIC
+Ruvuma,Nyasa DC,Mtipwili,Chiulu Dispensary,100857-2,PUBLIC
+Ruvuma,Nyasa DC,Tingi,Lunyere Dispensary,103725-8,PUBLIC
+Ruvuma,Nyasa DC,Tingi,Mpepo Dispensary,105361-0,PUBLIC
+Ruvuma,Songea DC,Kilagano,Kilagano Dispensary,102806-7,PUBLIC
+Ruvuma,Songea DC,Kilagano,Muunganozomba Dispensary,105738-9,PUBLIC
+Ruvuma,Songea DC,Litisha,Liganga Dispensary,103500-5,PUBLIC
+Ruvuma,Songea DC,Magagura,Chipole Dispensary,100837-4,PUBLIC
+Ruvuma,Songea DC,Magagura,Kizuka Dispensary,103253-1,PUBLIC
+Ruvuma,Songea DC,Magagura,Ngahokora Dispensary,106327-0,PUBLIC
+Ruvuma,Songea DC,Maposeni,Maposeni Dispensary,104308-2,PUBLIC
+Ruvuma,Songea DC,Maposeni,Mgazini Dispensary,104774-5,PUBLIC
+Ruvuma,Songea DC,Matimira,Matimira Dispensary,104467-6,PUBLIC
+Ruvuma,Songea DC,Mbinga Mhalule,Lipokela Dispensary,103542-7,PUBLIC
+Ruvuma,Songea DC,Mbinga Mhalule,Mbinga Mhalule Dispensary,104618-4,PUBLIC
+Ruvuma,Songea DC,Mpitimbi,Lyangweni Dispensary,103796-9,PUBLIC
+Ruvuma,Songea DC,Mpitimbi,Mpitimbi Dispensary,105382-6,PUBLIC
+Ruvuma,Songea DC,Mpitimbi,Songea District Hospital,113971-6,PUBLIC
+Ruvuma,Songea DC,Muhukuru,Muhukuru Health Center,105657-1,PUBLIC
+Ruvuma,Songea DC,Ndongosi,NDONGOSI A Dispensary,121685-2,PUBLIC
+Ruvuma,Songea DC,Ndongosi,Namatuhi Dispensary,106112-6,PUBLIC
+Ruvuma,Songea DC,Peramiho,St Joseph's Mission Peramiho Hospital at District Level,106990-5,PUBLIC
+Ruvuma,Songea MC,Bombambili,Bombambili Dispensary,100402-7,PUBLIC
+Ruvuma,Songea MC,Bombambili,St. Norbert Visitation Optometry Clinic,107618-1,PUBLIC
+Ruvuma,Songea MC,Lilambo,Lilambo 'B' Dispensary,111906-4,PUBLIC
+Ruvuma,Songea MC,Lilambo,Sinai Dispensary,107480-6,PUBLIC
+Ruvuma,Songea MC,Matogoro,Chem Chem Dispensary,100765-7,PUBLIC
+Ruvuma,Songea MC,Matogoro,Matogorokati Dispensary,104473-4,PUBLIC
+Ruvuma,Songea MC,Matogoro,St. Benedict Dispensary,107569-6,PUBLIC
+Ruvuma,Songea MC,Mjini,Magereza Dispensary,103949-4,PNP
+Ruvuma,Songea MC,Mjini,Songea Hospital - Regional Referral Hospital,107543-1,PUBLIC
+Ruvuma,Songea MC,Mjini,St. Camilius Health Center,107578-7,PUBLIC
+Ruvuma,Songea MC,Mletele,Liwumbu Dispensary,103567-4,PUBLIC
+Ruvuma,Songea MC,Mletele,Mletele Health Center,105203-4,PUBLIC
+Ruvuma,Songea MC,Mshangano,Chandarua Dispensary,100730-1,PUBLIC
+Ruvuma,Songea MC,Mshangano,Mshangano Health Center,105455-0,PUBLIC
+Ruvuma,Songea MC,Ndilimalitembo,Ndilima Litembo Dispensary,106252-0,PUBLIC
+Ruvuma,Songea MC,Ruvuma,Ruvuma Health Center,113669-6,PUBLIC
+Ruvuma,Songea MC,Seedfarm,FFU Dispensary,101145-1,PNP
+Ruvuma,Songea MC,Subira,Subira Dispensary,107649-6,PUBLIC
+Ruvuma,Tunduru DC,Ligoma,Ligoma Dispensary,103502-1,PUBLIC
+Ruvuma,Tunduru DC,Lukumbule,Lukumbule Dispensary,103695-3,PUBLIC
+Ruvuma,Tunduru DC,Majengo,Tunduru Hospital - District Hospital,107946-6,PUBLIC
+Ruvuma,Tunduru DC,Masonya,St Joseph Mapambazuko Dispensary,110949-5,PUBLIC
+Ruvuma,Tunduru DC,Matemanga,Kiumma Hospital at District Level,103208-5,PUBLIC
+Ruvuma,Tunduru DC,Matemanga,Matemanga Health Center,104456-9,PUBLIC
+Ruvuma,Tunduru DC,Mbesa,Mbesa Hospital at District Level,104594-7,PUBLIC
+Ruvuma,Tunduru DC,Mchoteka,Mchoteka Health Center,104695-2,PUBLIC
+Ruvuma,Tunduru DC,Misechela,Misechela Dispensary,104972-5,PUBLIC
+Ruvuma,Tunduru DC,Mtina,Mtina Health Center,105567-2,PUBLIC
+Ruvuma,Tunduru DC,Muhuwesi,MajiMaji Dispensary,104062-5,PUBLIC
+Ruvuma,Tunduru DC,Muhuwesi,Muhuwesi Dispensary,105661-3,PUBLIC
+Ruvuma,Tunduru DC,Nakapanya,Nakapanya Health Center,106086-2,PUBLIC
+Ruvuma,Tunduru DC,Nalasi-Magharibi,Nalasi Dispensary,106092-0,PUBLIC
+Ruvuma,Tunduru DC,Namasakata,Mkasale Health Center,105059-0,PUBLIC
+Ruvuma,Tunduru DC,Ngapa,Ngapa Dispensary,106347-8,PUBLIC
+Ruvuma,Tunduru DC,Ngapa,Tinginya Dispensary,107835-1,PUBLIC
+Ruvuma,Tunduru DC,Ward not set,NANDEMBO Dispensary,115356-8,PUBLIC
+Shinyanga,Kahama MC,Nyahanga,Kahama Police Dispensary,113606-8,PNP
+Shinyanga,Shinyanga MC,Chamaguha,Magereza Dispensary,103940-3,PNP
+Shinyanga,Shinyanga MC,Kambarage,Kambarage-Police Dispensary,102282-1,PNP
+Simiyu,Bariadi TC,Somanda,Bariadi-Magereza Dispensary,100328-4,PNP
+Singida,Singida MC,Utemini,Magereza Dispensary,103941-1,PNP
+Singida,Singida MC,Utemini,Police Dispensary,107020-0,PNP
+Songwe,Mbozi DC,Vwawa,Magereza Dispensary,109676-7,PNP
+Songwe,Songwe DC,Ngwala,Ngwala Prison Dispensary,106454-2,PNP
+Tabora,Tabora MC,Kanyenye,Police Dispensary,107005-1,PNP
+Tabora,Tabora MC,Mtendeni,Magereza Dispensary,103942-9,PNP
+Tanga,Tanga CC,Maweni,Maweni Prison Dispensary,104513-7,PNP
+Tanga,Tanga CC,Nguvumali,F.F.U Dispensary,101117-0,PNP
