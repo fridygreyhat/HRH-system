@@ -81,6 +81,8 @@ class WorkLog(Base):
     # Regional Finance's first Services approval. Cleared whenever the log leaves finance review.
     finance_timesheet_approved_by = Column(Integer, ForeignKey("users.id"))
     finance_timesheet_approved_at = Column(DateTime(timezone=True))
+    # Set when a CTC In-Charge submitted their own timesheet under a Technical permission: the CTC step was skipped.
+    ctc_permission_id = Column(Integer, ForeignKey("ctc_own_work_permissions.id"))
     status_changed_at = Column(DateTime(timezone=True), default=utcnow, nullable=False)
     created_at = created_at()
     updated_at = updated_at()

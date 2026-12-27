@@ -18,6 +18,7 @@ import { OfflineSync } from './components/OfflineSync';
 const Admin = lazyPage(() => import('./pages/Admin').then((m) => m.Admin));
 const Batches = lazyPage(() => import('./pages/Batches').then((m) => m.Batches));
 const BackdateAccess = lazyPage(() => import('./pages/BackdateAccess').then((m) => m.BackdateAccess));
+const CtcOwnWork = lazyPage(() => import('./pages/CtcOwnWork').then((m) => m.CtcOwnWork));
 const Claims = lazyPage(() => import('./pages/Claims').then((m) => m.Claims));
 const CommunityClaims = lazyPage(() => import('./pages/CommunityClaims').then((m) => m.CommunityClaims));
 const CsoPortal = lazyPage(() => import('./pages/CsoPortal').then((m) => m.CsoPortal));
@@ -63,14 +64,14 @@ const EVERY_ROLE = ['PROVIDER', 'SUPERVISOR', 'FACILITY_IN_CHARGE', 'CSO_TECHNIC
 
 /** Menu wording in Kiswahili, the default language. */
 const LABELS_SW: Record<string, string> = {
-  home: 'Mwanzo', dashboard: 'Dashibodi', 'my-logs': 'Kumbukumbu zangu', 'payment-details': 'Taarifa za malipo', 'backdate-access': 'Ruhusa ya tarehe zilizopita',
+  home: 'Mwanzo', dashboard: 'Dashibodi', 'my-logs': 'Kumbukumbu zangu', 'payment-details': 'Taarifa za malipo', 'backdate-access': 'Ruhusa ya tarehe zilizopita', 'ctc-own-work': 'Kazi ya Mkuu wa CTC',
   rates: 'Viwango vya huduma', 'pay-periods': 'Vipindi vya malipo', 'public-holidays': 'Sikukuu', 'finance-desk': 'Idhinisha na utume', 'routing-queue': 'Huduma za kukagua', 'payroll-to-cso': 'Mshahara kwa CSO', 'finance-downloads': 'Upakuaji wa Fedha', 'bulk-approval': 'Idhinisha majedwali', 'finance-monthly': 'Ripoti ya mwezi', reconciliation: 'Ukaguzi wa fedha',
   'review-cadres': 'Mgawo wa wakaguzi', worklogs: 'Mapitio ya majedwali', claims: 'Madai ya malipo', batches: 'Makundi ya malipo', budgets: 'Bajeti ya huduma',
   'salary-amounts': 'Viwango vya mishahara', cso: 'Malipo ya CSO', 'community-claims': 'Madai ya jamii', staff: 'Daftari la watumishi', organizations: 'Mashirika na mikoa', admin: 'Utawala',
 };
 const DESCRIPTIONS_SW: Record<string, string> = {
   'my-logs': 'Rekodi na uwasilishe kazi zako za kila siku', 'payment-details': 'Akaunti yako ya benki na simu ya malipo',
-  'backdate-access': 'Ruhusa ya muda kwa tarehe zilizopita', rates: 'Huduma, viwango vya kila siku na siku za chini',
+  'backdate-access': 'Ruhusa ya muda kwa tarehe zilizopita', 'ctc-own-work': 'Ruhusu Mkuu wa CTC kurekodi kazi yake mwenyewe', rates: 'Huduma, viwango vya kila siku na siku za chini',
   'pay-periods': 'Ratiba za kazi na malipo za mikoa', 'public-holidays': 'Sikukuu zinazoonekana kwenye kalenda na majedwali',
   'finance-desk': 'Idhinisha majedwali, tuma Mshahara kwa CSO na Huduma kwa Fedha Kuu', 'routing-queue': 'Idhinisha na upeleke Huduma', 'payroll-to-cso': 'Saini Mshahara na uutume kwa CSO', 'finance-downloads': 'Majedwali, shughuli, malipo na faili la kuingiza', 'bulk-approval': 'Idhinisha majedwali safi kwa pamoja', 'finance-monthly': 'Jumla ya kazi zilizoidhinishwa kwa mwezi', reconciliation: 'Dashibodi ya mshahara, Huduma na bajeti; kilichoidhinishwa dhidi ya kilicholipwa',
   'review-cadres': 'Kada na maeneo ya wakaguzi', worklogs: 'Amua majedwali ya eneo lako', claims: 'Andaa, idhinisha na ufuatilie madai',
@@ -100,6 +101,7 @@ export const PAGES: Page[] = [
   { key: 'my-logs', label: 'My work logs', description: 'Record and submit your daily work', icon: 'calendar', group: 'Work', roles: ['PROVIDER'], render: () => <MyWorkLogs /> },
   { key: 'payment-details', label: 'Payment details', description: 'Your bank account and mobile wallet', icon: 'wallet', group: 'Work', roles: ['PROVIDER'], render: () => <ProviderPaymentDetails /> },
   { key: 'backdate-access', label: 'Backdated entry access', description: 'Temporary access to past dates', icon: 'calendar', group: 'Work', roles: ['TECHNICAL_OFFICER', 'SUPER_ADMIN'], render: () => <BackdateAccess /> },
+  { key: 'ctc-own-work', label: 'CTC In-Charge own work', description: 'Let a CTC In-Charge record their own timesheets', icon: 'users', group: 'Work', roles: ['TECHNICAL_OFFICER', 'SUPER_ADMIN'], render: () => <CtcOwnWork /> },
   { key: 'rates', label: 'Service amounts', description: 'Services, daily amounts and minimum days', icon: 'receipt', group: 'Finance', roles: ['TECHNICAL_OFFICER', 'RPM', 'REGIONAL_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <Rates /> },
   { key: 'pay-periods', label: 'Pay periods', description: 'Regional work and pay schedules', icon: 'calendar', group: 'Finance', roles: ['TECHNICAL_OFFICER', 'CENTRAL_ADMIN', 'FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <PayPeriods /> },
   { key: 'public-holidays', label: 'Public holidays', description: 'Holidays shown on calendars and timesheets', icon: 'calendar', group: 'System', roles: ['CENTRAL_ADMIN', 'SYSTEM_ADMIN', 'SUPER_ADMIN'], render: () => <PublicHolidays /> },

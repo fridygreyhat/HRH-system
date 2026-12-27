@@ -1,5 +1,6 @@
 from .base import Base, utcnow
 from .backdate import BackdateAccess
+from .ctc_own_work import CtcOwnWorkPermission
 from .org import Organization, CSORegionAssignment, Region, Cluster, District, Ward, Facility, CommunityArea, Section
 from .users import User, Role, UserRole, UserScope, UserReviewCadre
 from .staff import Cadre, CadreFormField, PaymentDetailsCode, Staff, StaffAssignment, StaffChangeRequest, RosterImport

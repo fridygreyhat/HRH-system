@@ -53,8 +53,8 @@ GUIDE = {  # column: (what to enter, example)
                        "the 'Also create a sign-in account' tick box on the import page. Accounts are created by a system "
                        "administrator.", "YES"),
     "account_roles": ("Only for a facility's in-charge, when the import also creates sign-in accounts: CTC_IN_CHARGE, "
-                      "FACILITY_IN_CHARGE, or both (written as CTC In-Charge or Facility In-Charge also works). They then approve timesheets at their own facility as well as "
-                      "recording their own. Leave blank for everyone else.", "CTC_IN_CHARGE"),
+                      "FACILITY_IN_CHARGE, or both (written as CTC In-Charge or Facility In-Charge also works). They then approve timesheets at their own facility. To record "
+                      "their own, a Technical Officer allows them under CTC In-Charge own work. Leave blank for everyone else.", "CTC_IN_CHARGE"),
 }
 
 
