@@ -118,6 +118,7 @@ export function ApprovalStepper({
   workflowVersion = 1,
   workType = 'LEGACY',
   financeTimesheetApproved = false,
+  ctcOwnWork = false,
 }: {
   status: string;
   audit: WorkLogAudit[];
@@ -130,9 +131,12 @@ export function ApprovalStepper({
   /** No facility, so CSO Technical takes the first step instead of the CTC In-Charge */
   communityOnly?: boolean;
   financeTimesheetApproved?: boolean;
+  /** The CTC In-Charge's own timesheet, sent straight to Technical review under a Technical permission */
+  ctcOwnWork?: boolean;
 }) {
   const { lang, me } = useAuth();
   const l = lang === 'sw' ? 'sw' : 'en';
+  const ownNote = ctcOwnWork ? (l === 'sw' ? 'Haihitajiki: jedwali la Mkuu wa CTC mwenyewe' : "Not required: CTC In-Charge's own timesheet") : null;
   const otpSkipped = me?.client_settings.provider_otp_required === false;
   const rmShown = showsRm(me?.client_settings.rm_approval_required !== false, status, audit);
   if (workflowVersion === 2 && workType !== 'PAYROLL') {
@@ -187,6 +191,7 @@ export function ApprovalStepper({
               <span className="step-marker" aria-hidden="true">{currentState === 'done' ? <Icon name="check" size={15} /> : currentState === 'danger' ? <Icon name="close" size={14} /> : index + 1}</span>
               <div className="step-text"><span className="step-title">{title}</span><span className="step-sub">
                 {status === 'DRAFT' && index === 0 ? NOT_SUBMITTED[l]
+                  : step.action === 'verify' && ownNote && !auditRow && currentState === 'done' ? ownNote
                   : auditRow ? `${auditRow.actor_name || (l === 'sw' ? 'Imerekodiwa' : 'Recorded')} · ${dateTime(auditRow.timestamp)}`
                   : currentState === 'done' ? (l === 'sw' ? 'Imekamilika' : 'Completed')
                     : currentState === 'current' ? `${l === 'sw' ? 'Inasubiri' : 'Waiting'}${hoursInStatus !== undefined ? ` · ${ageText(hoursInStatus, l)}` : ''}`
@@ -225,7 +230,7 @@ export function ApprovalStepper({
               <div className="step-text">
                 <span className="step-title">{step[l]}</span>
                 <span className="step-sub">
-                  {status === 'DRAFT' && i === 0 ? NOT_SUBMITTED[l] : row ? (
+                  {status === 'DRAFT' && i === 0 ? NOT_SUBMITTED[l] : step.action === 'verify' && ownNote && s === 'done' && !row ? ownNote : row ? (
                     <>
                       {row.actor_name || who} · {dateTime(row.timestamp)}
                     </>

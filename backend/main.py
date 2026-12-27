@@ -13,7 +13,7 @@ from .api.endpoints import admin, auth, batches, budgets, claims, dashboard, dem
 from .api.endpoints import monthly_budgets, public_holidays, salary_amounts
 from .core import config
 from .db.session import get_db
-from .api.endpoints import backdate_access, organizations, community_claims, provider_payment_details, cso_finance, finance_pack
+from .api.endpoints import backdate_access, ctc_own_work, organizations, community_claims, provider_payment_details, cso_finance, finance_pack
 from .api.endpoints import setup_transfer, reconciliation
 
 logging.basicConfig(level=logging.INFO)
@@ -75,6 +75,7 @@ def malformed_csv(_: Request, exc: csv.Error):
 
 app.include_router(auth.router, prefix="/auth", tags=["Authentication"])
 app.include_router(backdate_access.router, prefix="/backdate-access", tags=["Backdated entry access"])
+app.include_router(ctc_own_work.router, prefix="/ctc-own-work", tags=["CTC In-Charge own work"])
 app.include_router(demos.router, prefix="/demos", tags=["Read-only simulated demos"])
 app.include_router(worklogs.router, prefix="/worklogs", tags=["Work logs"])
 app.include_router(rates.router, prefix="/rates", tags=["Activity rates"])

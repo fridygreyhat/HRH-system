@@ -9,7 +9,7 @@ from ..core.audit_access import SIGN_OFF_ACTIONS, can_view_sign_offs
 from ..core.period_dates import pay_month_range
 from ..core.serialize import to_dict
 from ..models import PayPeriod, Staff, StaffAssignment, User, WorkLog, WorkLogAudit, WorkLogEntry, WorkLogMeasure
-from . import public_holidays, service_targets
+from . import ctc_own_work, public_holidays, service_targets
 from .forms import assignment_out, log_cadre_out
 
 LIMIT = 500  # the review list's own limit
@@ -80,7 +80,7 @@ def build(db, current, logs: list[WorkLog], month: str) -> dict:
                       "last_name": person.last_name, "salary_scale": person.salary_scale},
             "cadre": cadre, "assignment": where, "period": period(log.period_id),
             "service_targets": service_targets.progress(db, log),
-            "entries": rows, "audit": sign_offs[log.id],
+            "entries": rows, "audit": sign_offs[log.id], "ctc_own_work": ctc_own_work.for_log(db, log),
             "days": len(rows), "hours": sum((entry.hours_worked or 0) for entry in entries[log.id]),
         })
     printed.sort(key=lambda item: (item["assignment"]["region"] or "", item["assignment"]["facility"] or item["assignment"]["community_area"] or "",

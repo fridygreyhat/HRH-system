@@ -38,7 +38,7 @@ from ...services import claims as claims_service
 from ...core.amount_access import sees_amounts, strip_activity
 from ...core.audit_access import visible_audit
 from ...services import notifications
-from ...services import print_batch, public_holidays, service_targets
+from ...services import ctc_own_work, print_batch, public_holidays, service_targets
 from ...services import worklog_workflow as wf
 from ...services.forms import assignment_out, cadre_fields, cadre_out, entries_with_measures, review_summary, totals
 from ...services.activities import activity_fields, activity_for
@@ -232,6 +232,7 @@ def _detail(db: Session, current: CurrentUser, log: WorkLog) -> dict:
         "period": {**to_dict(period), "holidays": public_holidays.for_period(db, period)},
         "service_targets": service_targets.progress(db, log),
         "backdate_access": provider_access(db, log.staff_id),
+        "ctc_own_work": ctc_own_work.for_log(db, log),
         "entries": entries,
         "totals": totals(db, log),
         "review_summary": review_summary(db, log, current),
@@ -406,6 +407,7 @@ def create_worklog(body: WorkLogCreate, db: Session = Depends(get_db), current: 
     assignment = assignment_for_period(db, staff.id, period)
     if not assignment:
         raise HTTPException(status_code=422, detail="You have no assignment covering this period. Contact your administrator.")
+    ctc_own_work.permission_for(db, staff, assignment, staff.cadre_id)  # a CTC In-Charge needs Technical's permission
     if period.region_id is None and db.query(PayPeriod.id).filter(
         PayPeriod.region_id == assignment.region_id,
         PayPeriod.start_date <= period.end_date, PayPeriod.end_date >= period.start_date,

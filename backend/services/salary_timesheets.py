@@ -191,6 +191,12 @@ def approval_stages(db, month, staff_ids, rm_step=False):
     for log_id, staff_id in logs.items():
         rows = []
         for action, sw, en in steps:
+            submitted = latest.get((log_id, "submit"))
+            if action == "verify" and (log_id, action) not in latest and submitted and (submitted[0].details or {}).get("ctc_permission_id"):
+                # The CTC In-Charge's own timesheet, sent straight to Technical review under a Technical permission.
+                rows.append({"action": action, "sw": sw, "en": en, "name": "Not required: CTC In-Charge's own timesheet",
+                             "at": submitted[0].timestamp.date().isoformat()})
+                continue
             if (log_id, action) not in latest:
                 continue
             audit, name = latest[(log_id, action)]

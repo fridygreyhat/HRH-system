@@ -186,6 +186,8 @@ def check_action(db: Session, current: CurrentUser, log: WorkLog, action: str) -
         expected = "route_fhi360" if log.work_type == "SERVICES" else "route_cso"
         if action != expected:
             return f"{log.work_type} requires {expected}"
+    if action == "return_to_reviewer" and log.status == PENDING_TECH and log.ctc_permission_id:
+        return "Cannot return to CTC: this is the CTC In-Charge's own timesheet. Return it to the provider instead."
     if action == "reopen" and db.query(PaymentClaim).filter(PaymentClaim.work_log_id == log.id, PaymentClaim.status != "CANCELLED").count():
         return "Cancel the claims linked to this work log before reopening it"
     if action in SIGN_OFFS and role in SIGN_OFF_ROLES:
@@ -302,8 +304,12 @@ def transition(
         raise HTTPException(status_code=status, detail=reason)
     if action in COMMENT_REQUIRED and not (comment and comment.strip()):
         raise HTTPException(status_code=422, detail=f"A reason is required to '{action}'")
+    own_work = None
     if action == "submit":
         _validate_submission(db, log)
+        from . import ctc_own_work
+        own_work = ctc_own_work.permission_for(db, db.get(Staff, log.staff_id), db.get(StaffAssignment, log.assignment_id),
+                                               log.cadre_id)
 
     old = log.status
     next_status, role = transitions_for(log)[(old, action)]
@@ -329,6 +335,16 @@ def transition(
         log.confirmed_version = log.version
     if action == "submit":
         log.submitted_at = now
+        log.ctc_permission_id = own_work.id if own_work else None
+        if own_work:
+            # The CTC In-Charge's own timesheet: nobody at the facility may verify it, so Technical reviews it next.
+            # The version is frozen here, as CTC verification would, and the provider has just attested it.
+            log.version += 1
+            log.confirmed_version = log.version
+            db.add(WorkLogVersion(work_log_id=log.id, version=log.version, snapshot=build_snapshot(db, log), created_by=current.id))
+            next_status = PENDING_TECH
+            details = {**(details or {}), "ctc_step": "not required: CTC In-Charge's own timesheet",
+                       "ctc_permission_id": own_work.id}
     elif action == "recall":
         log.submitted_at = None
         log.attested_at = None

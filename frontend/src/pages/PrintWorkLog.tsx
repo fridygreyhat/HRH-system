@@ -27,6 +27,10 @@ function dayValues(entry?: WorkLogEntry): Record<string, number> {
   return values;
 }
 
+/** The CTC step of a CTC In-Charge's own timesheet: nobody at the facility may verify it, so Technical reviews it. */
+export const ctcOwnWorkNote = (own: NonNullable<WorkLogDetail['ctc_own_work']>) =>
+  `Haihitajiki: jedwali la Mkuu wa CTC mwenyewe / Not required: CTC In-Charge's own timesheet${own.granted_by_name ? ` (ruhusa / permission: ${own.granted_by_name})` : ''}`;
+
 /** Latest occurrence of `action` since the most recent submission (earlier sign-offs were superseded). */
 function signOff(log: Pick<WorkLogDetail, 'audit'>, action: string): WorkLogAudit | null {
   let lastSubmit = -1;
@@ -37,7 +41,7 @@ function signOff(log: Pick<WorkLogDetail, 'audit'>, action: string): WorkLogAudi
   return rows.length ? rows[rows.length - 1] : null;
 }
 
-function SignBox({ titleSw, titleEn, row, name, at, done = false }: { titleSw: string; titleEn: string; row?: WorkLogAudit | null; name?: string | null; at?: string | null; done?: boolean }) {
+function SignBox({ titleSw, titleEn, row, name, at, done = false, note }: { titleSw: string; titleEn: string; row?: WorkLogAudit | null; name?: string | null; at?: string | null; done?: boolean; note?: string | null }) {
   const who = name ?? row?.actor_name ?? null;
   const when = at ?? row?.timestamp ?? null;
   return (
@@ -45,7 +49,9 @@ function SignBox({ titleSw, titleEn, row, name, at, done = false }: { titleSw: s
       <div>
         <b>{titleSw}</b> / <i>{titleEn}</i>
       </div>
-      {who || when ? (
+      {note && !row ? (
+        <div className="who">{note}</div>
+      ) : who || when ? (
         <>
           <div className="who">{who || '—'}</div>
           <div>{dateTime(when)}</div>
@@ -123,7 +129,7 @@ export function PrintWorkLog({ logId, reviewLog, embedded = false, onReady }: { 
 /** The fields one paper form needs; a batch print sends only these. */
 export type PrintableLog = Pick<WorkLogDetail, 'id' | 'version' | 'status' | 'period' | 'entries' | 'cadre' | 'assignment' | 'staff'
   | 'work_type' | 'workflow_version'
-  | 'occupation' | 'occupation_other' | 'section' | 'period_comment' | 'service_targets' | 'audit' | 'attested_at'>;
+  | 'occupation' | 'occupation_other' | 'section' | 'period_comment' | 'service_targets' | 'audit' | 'attested_at' | 'ctc_own_work'>;
 
 export const monthLabel = (value: string) => new Intl.DateTimeFormat('en-GB', {
   month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -282,7 +288,8 @@ export function TimesheetPaper({ log, month, embedded = false }: { log: Printabl
         </div>}
         <div className="signoff">
           <SignBox titleSw="Imeandaliwa na kuthibitishwa na" titleEn="Prepared and attested by provider" name={log.staff.name} at={log.attested_at} />
-          <SignBox titleSw={a && !a.facility ? 'Idhini ya kitaalamu ya CSO' : 'Uhakiki wa CTC'} titleEn={a && !a.facility ? 'CSO Technical approval' : 'CTC verification'} row={signOff(log, 'verify')} done={AFTER_CTC.includes(log.status)} />
+          <SignBox titleSw={a && !a.facility ? 'Idhini ya kitaalamu ya CSO' : 'Uhakiki wa CTC'} titleEn={a && !a.facility ? 'CSO Technical approval' : 'CTC verification'} row={signOff(log, 'verify')} done={AFTER_CTC.includes(log.status)}
+            note={log.ctc_own_work ? ctcOwnWorkNote(log.ctc_own_work) : null} />
           {(me?.client_settings.provider_otp_required !== false || !!signOff(log, 'confirm_otp')) && (
             <SignBox
               titleSw="Uthibitisho wa mtoa huduma"

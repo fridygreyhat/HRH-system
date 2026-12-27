@@ -302,8 +302,17 @@ export interface Assignment {
   is_primary?: boolean;
 }
 
+/** Set when a CTC In-Charge submitted their own timesheet under a Technical permission: the CTC step was not needed. */
+export interface CtcOwnWork {
+  permission_id: number;
+  granted_by_name: string | null;
+  granted_at: string;
+  revoked_at: string | null;
+}
+
 export interface WorkLogDetail extends WorkLogSummary {
   service_targets?: ServiceTarget[];
+  ctc_own_work?: CtcOwnWork | null;
   backdate_access?: {
     enabled?: boolean;
     grace_hours: number;

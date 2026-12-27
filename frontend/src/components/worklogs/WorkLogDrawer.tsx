@@ -453,7 +453,10 @@ export function WorkLogDrawer({ logId, onClose, onChanged }: { logId: number; on
             </button>
           </section>
           <WorkTypeBanner log={log} sw={sw} showAmount={!timesheetStep} />
-          <ApprovalStepper status={log.status} audit={log.audit} hoursInStatus={log.hours_in_status} facilityEndorsed={log.endorsements.find((e) => e.version === log.version && e.kind === 'FACILITY_IN_CHARGE')?.actor_name} technicalReviewer={log.cadre?.technical_reviewer_title} communityOnly={!!log.assignment && !log.assignment.facility} workflowVersion={log.workflow_version} workType={log.work_type} financeTimesheetApproved={Boolean(timesheetApprovedAt)} />
+          <ApprovalStepper status={log.status} audit={log.audit} hoursInStatus={log.hours_in_status} facilityEndorsed={log.endorsements.find((e) => e.version === log.version && e.kind === 'FACILITY_IN_CHARGE')?.actor_name} technicalReviewer={log.cadre?.technical_reviewer_title} communityOnly={!!log.assignment && !log.assignment.facility} workflowVersion={log.workflow_version} workType={log.work_type} financeTimesheetApproved={Boolean(timesheetApprovedAt)} ctcOwnWork={!!log.ctc_own_work} />
+          {log.ctc_own_work && <p className="notice small">{tr(
+            `CTC In-Charge's own timesheet: the CTC step is not needed. It came straight to Technical review under the permission ${log.ctc_own_work.granted_by_name || 'a Technical Officer'} gave.`,
+            `Jedwali la Mkuu wa CTC mwenyewe: hatua ya CTC haihitajiki. Limekuja moja kwa moja kwa mapitio ya kitaalamu kwa ruhusa aliyotoa ${log.ctc_own_work.granted_by_name || 'Afisa wa kitaalamu'}.`)}</p>}
           {showTimesheet && <ReviewSummary log={log} task={reviewTask} amount={summaryAmount} sw={sw} active={log.available_actions.length > 0} />}
           {!!log.review_feedback?.length && <Section title={tr('Current review feedback', 'Maoni ya mapitio ya sasa')}>
             {log.review_feedback.map((feedback, index) => <div key={index}>
