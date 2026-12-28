@@ -16,7 +16,7 @@ from sqlalchemy import func
 from ..core import audit as system_audit
 from ..core.phones import same_number
 from ..core.roles import FACILITY_IN_CHARGE, PROVIDER, SUPERVISOR
-from ..core.security import hash_password
+from ..core.security import hash_passwords
 from ..models import Role, User, UserRole, UserScope
 
 ACCOUNT_ROLE_CODES = {"CTC_IN_CHARGE": SUPERVISOR, "FACILITY_IN_CHARGE": FACILITY_IN_CHARGE}
@@ -25,6 +25,11 @@ ACCOUNT_ROLE_CHOICES = ["CTC_IN_CHARGE", "FACILITY_IN_CHARGE", "CTC_IN_CHARGE + 
 ROLE_LABELS = {PROVIDER: "Provider", SUPERVISOR: "CTC In-Charge", FACILITY_IN_CHARGE: "Facility In-Charge"}
 # A cell part with everything but its letters removed: CTC_IN_CHARGE, "CTC In-Charge" and "ctc incharge" all read CTCINCHARGE.
 ROLE_NAMES = {"CTCINCHARGE": SUPERVISOR, "FACILITYINCHARGE": FACILITY_IN_CHARGE}
+# Each new account costs one password hash. Past this many in one file the answer could outlast the proxy's 120 s,
+# while the accounts were still saved: their temporary passwords would then be lost. Such a file is refused whole.
+MAX_ACCOUNTS = 500
+# Stands in for the hash until finish() hashes every new account's password together; never left on a saved account.
+UNHASHED = "!pending"
 
 
 def temporary_password() -> str:
@@ -90,7 +95,7 @@ def create(db, current, staff, roles: list[str], facility_id, taken: set, filena
         raise ValueError(f"No account made: this phone already belongs to the account '{clash.username}'. "
                          "Link that account to the staff record instead")
     password = temporary_password()
-    user = User(username=username_for(db, staff, taken), hashed_password=hash_password(password),
+    user = User(username=username_for(db, staff, taken), hashed_password=UNHASHED,
                 full_name=staff.legal_name, phone=staff.verified_phone, must_change_password=True)
     db.add(user)
     db.flush()
@@ -107,7 +112,18 @@ def create(db, current, staff, roles: list[str], facility_id, taken: set, filena
                                "facility_id": facility_id if roles else None},
                         reason=f"Roster import {filename} line {line_no}")
     return {"line": line_no, "staff_id": staff.id, "name": staff.legal_name, "phone": staff.verified_phone,
-            "username": user.username, "temporary_password": password, "roles": [ROLE_LABELS[name] for name in names]}
+            "username": user.username, "temporary_password": password, "roles": [ROLE_LABELS[name] for name in names],
+            "_user": user}
+
+
+def finish(accounts: list[dict]) -> None:
+    """Hash the temporary passwords of the accounts create() made, all at once, and drop the user objects."""
+    if len(accounts) > MAX_ACCOUNTS:
+        from fastapi import HTTPException
+        raise HTTPException(413, f"This file would create {len(accounts):,} sign-in accounts; at most {MAX_ACCOUNTS} can be "
+                                 "made in one import. Nothing was saved: split the file and import the parts")
+    for account, hashed in zip(accounts, hash_passwords([a["temporary_password"] for a in accounts])):
+        account.pop("_user").hashed_password = hashed
 
 
 def workbook(accounts: list[dict], filename: str) -> str:

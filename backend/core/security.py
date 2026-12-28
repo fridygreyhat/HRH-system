@@ -24,6 +24,16 @@ def hash_password(password: str) -> str:
     return bcrypt.hashpw(encoded, bcrypt.gensalt()).decode()
 
 
+def hash_passwords(passwords: list[str]) -> list[str]:
+    """Many hashes at once, in order. bcrypt releases the GIL, so threads use every CPU: a roster import making
+    hundreds of accounts finishes well inside the proxy's timeout instead of taking 0.2 s per account in turn."""
+    from concurrent.futures import ThreadPoolExecutor
+    if len(passwords) < 2:
+        return [hash_password(p) for p in passwords]
+    with ThreadPoolExecutor(max_workers=min(16, len(passwords))) as pool:
+        return list(pool.map(hash_password, passwords))
+
+
 def verify_password(password: str, hashed: str) -> bool:
     encoded = password.encode("utf-8")
     if len(encoded) > 72:

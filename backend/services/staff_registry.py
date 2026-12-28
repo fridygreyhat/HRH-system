@@ -414,6 +414,7 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
         except (ValueError, KeyError, AttributeError, HTTPException) as e:
             detail = e.detail if isinstance(e, HTTPException) else ("A required cell is empty" if isinstance(e, AttributeError) else str(e))
             errors.append({"line": line_no, "error": detail})
+    roster_accounts.finish(accounts)  # before anything is saved: a file with too many accounts is refused whole
     result.error_count = len(errors)
     result.errors = errors
     db.add(result)
