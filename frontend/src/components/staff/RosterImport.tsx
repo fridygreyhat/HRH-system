@@ -159,7 +159,8 @@ export function RosterImport() {
               <p className="muted small">
                 Pick people one by one in the file's create_account column: YES creates their account, NO leaves it for later. Each account gets a
                 username like amina.mwakyusa and a temporary password, shown once with an Excel download. The account_roles column makes a
-                facility's in-charge an approver there. National ID and TIN may be left blank.
+                facility's in-charge an approver there. National ID and TIN may be left blank. One file can create up to 500 accounts;
+                split a longer list into several files.
               </p>
             </div>
           )}

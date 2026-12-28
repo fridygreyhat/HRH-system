@@ -150,3 +150,21 @@ def test_only_a_system_administrator_creates_accounts_from_the_column(api, db):
                       data={"enrollment_source": "ROSTER_IMPORT"}, expect=201)
     assert result["created_count"] == 1 and "Only a system administrator" in result["errors"][0]["error"]
     assert "accounts" not in result
+
+
+def test_a_file_with_too_many_accounts_is_refused_whole(api, db, monkeypatch):
+    """Past the limit the answer could outlast the proxy while the accounts were saved, losing their passwords."""
+    from backend.services import roster_accounts
+    monkeypatch.setattr(roster_accounts, "MAX_ACCOUNTS", 2)
+    rows = _row("Many", "One", "0780 587 061") + _row("Many", "Two", "0780 587 062") + _row("Many", "Three", "0780 587 063")
+    refused = _import(api, "admin", rows, expect=413)
+    assert "at most 2" in refused["detail"] and "Nothing was saved" in refused["detail"]
+    db.expire_all()
+    assert not db.query(Staff).filter(Staff.last_name.in_(["One", "Two", "Three"]), Staff.first_name == "Many").count()
+    assert not db.query(User).filter(User.username.like("many.%")).count()
+    # Within the limit, every account is made with a working password, none left unhashed.
+    result = _import(api, "admin", rows[: rows.index("Many,,Three")])
+    assert len(result["accounts"]) == 2 and all("_user" not in a for a in result["accounts"])
+    assert not db.query(User).filter(User.hashed_password == roster_accounts.UNHASHED).count()
+    login = api.client.post("/auth/login", data={"username": "many.two", "password": result["accounts"][1]["temporary_password"]})
+    assert login.status_code == 200, login.text

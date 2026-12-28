@@ -51,7 +51,7 @@ GUIDE = {  # column: (what to enter, example)
     "start_date": ("Start date as YYYY-MM-DD (year-month-day).", "2026-09-26"),
     "create_account": ("YES to create this person's sign-in account now, NO to leave it for later. A blank cell follows "
                        "the 'Also create a sign-in account' tick box on the import page. Accounts are created by a system "
-                       "administrator.", "YES"),
+                       "administrator. One file can create up to 500 accounts; split a longer list.", "YES"),
     "account_roles": ("Only for a facility's in-charge, when the import also creates sign-in accounts: CTC_IN_CHARGE, "
                       "FACILITY_IN_CHARGE, or both (written as CTC In-Charge or Facility In-Charge also works). They then approve timesheets at their own facility. To record "
                       "their own, a Technical Officer allows them under CTC In-Charge own work. Leave blank for everyone else.", "CTC_IN_CHARGE"),
