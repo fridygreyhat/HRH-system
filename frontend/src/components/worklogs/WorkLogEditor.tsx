@@ -249,7 +249,7 @@ export function DayCalendar({
       <div className="legend" aria-hidden>
         <span className="lg-entry">{t('recorded')}</span>
         <span className="lg-flag">{t('flagged')}</span>
-        {log.work_type === 'PAYROLL' && <span className="lg-leave">{lang === 'sw' ? 'Likizo (SL ugonjwa, ML uzazi)' : 'Leave (SL sick, ML maternity)'}</span>}
+        {log.work_type === 'PAYROLL' && <span className="lg-leave">{lang === 'sw' ? 'Likizo (SL ugonjwa, ML uzazi, PL baba)' : 'Leave (SL sick, ML maternity, PL paternity)'}</span>}
         {log.entries.some((entry) => entry.pending) && <span className="lg-pending">{lang === 'sw' ? 'Kwenye simu, haijatumwa' : 'On this phone, not sent yet'}</span>}
         <span>{t('future')}</span>
         {holidays.size > 0 && <span className="lg-holiday">{lang === 'sw' ? 'Sikukuu' : 'Public holiday'}</span>}

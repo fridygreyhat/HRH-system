@@ -662,7 +662,7 @@ class LeaveIn(BaseModel):
 
 @router.post("/{log_id}/leave")
 def record_leave(log_id: int, body: LeaveIn, db: Session = Depends(get_db), current: CurrentUser = Depends(get_current_user)):
-    """Sick or maternity leave from one day to another, as in Odoo: each working day in between becomes a leave day."""
+    """Sick, maternity or paternity leave from one day to another, as in Odoo: each working day in between becomes a leave day."""
     from ...services import leave
     log = _editable_log(db, current, log_id)
     period = db.get(PayPeriod, log.period_id)

@@ -3,6 +3,7 @@ import { bilingual } from '../../i18n';
 import { dateOnly, hoursAge, num, timeShort, weekday, workHours } from '../../format';
 import { Cadre, CadreField, Lang, ReturnFlag, WorkLogAudit, WorkLogDetail, WorkLogEntry } from '../../types';
 import { LocationBadge } from '../ui';
+import { leaveName } from './LeavePanel';
 
 /** Work-log action names in Swahili, matching the wording used on claim traces. */
 export const WORKLOG_ACTION_LABELS_SW: Record<string, string> = {
@@ -122,7 +123,7 @@ export function EntriesView({ log, lang, flags = [] }: { log: WorkLogDetail; lan
                 )}
                 <td className={`num${isFlagged(flags, e.entry_date, 'hours') ? ' flagged' : ''}`}>{workHours(e.hours_worked)}</td>
                 <td>
-                  <strong>{e.leave_type ? (e.leave_type === 'SICK' ? (sw ? 'Likizo ya ugonjwa' : 'Sick leave') : (sw ? 'Likizo ya uzazi' : 'Maternity leave'))
+                  <strong>{e.leave_type ? leaveName(e.leave_type, sw)
                     : activityFor(e.activity_key)?.[lang === 'sw' ? 'label_sw' : 'label_en'] || '—'}</strong>
                   {(e.activity_snapshot?.additional_services || []).map(service => <div key={service.activity.key} className="small">
                     <strong>+ {service.activity[lang === 'sw' ? 'label_sw' : 'label_en']}</strong>

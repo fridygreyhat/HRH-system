@@ -45,7 +45,7 @@ def test_leave_from_one_day_to_another_marks_each_working_day_and_is_not_counted
     assert [e["entry_date"] for e in leave] == [str(day) for day in expected]
     assert all(float(e["hours_worked"]) == 0 and e["evidence_text"] == "Admitted to hospital" for e in leave)
     assert log["totals"]["days"] == 0 and float(log["totals"]["hours"]) == 0
-    assert log["totals"]["leave_days"] == {"SICK": len(expected), "MATERNITY": 0}
+    assert log["totals"]["leave_days"] == {"SICK": len(expected), "MATERNITY": 0, "PATERNITY": 0}
 
     # A Saturday leave day is not a short Saturday clinic, and a leave-only timesheet can be submitted.
     row = db.get(WorkLog, draft["id"])
@@ -57,7 +57,13 @@ def test_leave_from_one_day_to_another_marks_each_working_day_and_is_not_counted
     # Changing the type of days already on leave is allowed; work is never written over a leave day.
     log = api.post(f"/worklogs/{draft['id']}/leave", "clerk1",
                    {"leave_type": "MATERNITY", "start_date": str(start), "end_date": str(start)})
-    assert log["totals"]["leave_days"] == {"SICK": len(expected) - 1, "MATERNITY": 1}
+    assert log["totals"]["leave_days"] == {"SICK": len(expected) - 1, "MATERNITY": 1, "PATERNITY": 0}
+    # Paternity leave is recorded the same way, as its own type of leave day.
+    log = api.post(f"/worklogs/{draft['id']}/leave", "clerk1",
+                   {"leave_type": "PATERNITY", "start_date": str(expected[1]), "end_date": str(expected[1])})
+    assert log["totals"]["leave_days"] == {"SICK": len(expected) - 2, "MATERNITY": 1, "PATERNITY": 1}
+    api.post(f"/worklogs/{draft['id']}/leave", "clerk1",
+             {"leave_type": "ANNUAL", "start_date": str(start), "end_date": str(start)}, expect=422)
     api.put(f"/worklogs/{draft['id']}/entries/{start}", "clerk1", {"activity_key": "daily_attendance", "hours_worked": 8}, expect=409)
 
     # Removing a leave day lets work be recorded on it, and then leave cannot be recorded over that work.

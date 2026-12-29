@@ -247,8 +247,8 @@ export interface WorkLogEntry {
   start_time: string | null;
   end_time: string | null;
   hours_worked: number;
-  /** SICK or MATERNITY: a leave day, with no hours worked. */
-  leave_type?: 'SICK' | 'MATERNITY' | null;
+  /** SICK, MATERNITY or PATERNITY: a leave day, with no hours worked. */
+  leave_type?: 'SICK' | 'MATERNITY' | 'PATERNITY' | null;
   evidence_text: string;
   comment: string | null;
   gps_lat?: number | null;

@@ -127,7 +127,7 @@ def totals(db: Session, log: WorkLog) -> dict:
 
 
 def leave_counts(entries) -> dict:
-    """Leave days by type, e.g. {"SICK": 2, "MATERNITY": 0}."""
+    """Leave days by type, e.g. {"SICK": 2, "MATERNITY": 0, "PATERNITY": 0}."""
     from .leave import LEAVE_TYPES
     counts = {key: 0 for key in LEAVE_TYPES}
     for entry in entries:
