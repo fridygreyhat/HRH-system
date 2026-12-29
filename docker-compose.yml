@@ -101,6 +101,28 @@ services:
       backend:
         condition: service_healthy
 
+  # A copy of the database and the payment proofs once a day, kept for BACKUP_KEEP_DAYS (14), in ./backups.
+  # Copy them to another disk or cloud folder now and then: a backup on the same computer does not survive losing it.
+  # Restore one: docker compose exec -T db pg_restore -U hrh_user -d hrh_db --clean --if-exists < backups/hrh-db-<date>.dump
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    entrypoint: ["sh", "/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: hrh_user
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGDATABASE: hrh_db
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: Africa/Dar_es_Salaam
+    volumes:
+      - ./deploy/backup.sh:/backup.sh:ro
+      - ./backups:/backups
+      - uploads:/uploads:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   uploads:
