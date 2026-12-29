@@ -95,3 +95,26 @@ def test_deactivated_users_lose_access(api, client):
     api.post(f"/admin/users/{user['id']}/deactivate", "admin")
     assert client.get("/auth/me", headers=_auth(token)).status_code == 401
     assert _login(client, user["username"], "Temp-pass-1").status_code == 400
+
+
+def test_username_ignores_capitals_and_spaces_but_not_the_password(api, client):
+    """Phones capitalise the first letter: "Admin" signs in as admin. The password is still exact."""
+    _new_user(api)
+    name = f"authuser{next(_n) - 1}"
+    assert _login(client, f"  {name.capitalize()} ", "Temp-pass-1").status_code == 200
+    assert _login(client, name.upper(), "Temp-pass-1").status_code == 200
+    assert _login(client, name, "temp-pass-1").status_code == 400
+    # A name differing only in capitals cannot be registered, so sign-in never has to choose between two accounts.
+    api.post("/admin/users", "admin", {"username": name.upper(), "password": "Temp-pass-1", "full_name": "Look Alike",
+                                       "phone": "+255799188888", "roles": ["OVERSIGHT"]}, expect=409)
+
+
+def test_wrong_passwords_count_together_whatever_the_capitals(client, db):
+    from backend.core.settings import get_setting
+    from backend.models import LoginFailure
+    limit = get_setting(db, "login_max_failures")
+    for i in range(limit):
+        _login(client, "admin" if i % 2 else "ADMIN", "not-the-password")
+    assert _login(client, "Admin", "not-the-password").status_code == 429  # one count, not one per spelling
+    db.query(LoginFailure).delete()
+    db.commit()

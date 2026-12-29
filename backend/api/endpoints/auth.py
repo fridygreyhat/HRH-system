@@ -10,6 +10,7 @@ from ...core.security import (
     DUMMY_HASH,
     CurrentUser,
     create_access_token,
+    find_user,
     get_current_user,
     hash_password,
     verify_password,
@@ -45,17 +46,18 @@ def login(request: Request, form: OAuth2PasswordRequestForm = Depends(), db: Ses
     devices together lock the account itself. Replies never reveal whether a username exists."""
     now = utcnow()
     client = _client(request)
-    username = form.username[:100]
+    # Failures are counted per lower-case name, so "Admin" and "admin" share one count.
+    username = form.username.strip()[:100].lower()
     window = now - timedelta(minutes=get_setting(db, "login_lockout_minutes"))
     max_failures = get_setting(db, "login_max_failures")
     from_here = db.query(LoginFailure).filter(LoginFailure.username == username, LoginFailure.client == client,
                                               LoginFailure.failed_at > window).count()
     if from_here >= max_failures:  # the same reply for real and unknown usernames; the audit names the account
-        _record(db, "login_blocked", username, db.query(User).filter(User.username == username).first(), client=client)
+        _record(db, "login_blocked", username, find_user(db, username), client=client)
         db.commit()
         raise HTTPException(status_code=429, detail="Too many failed sign-in attempts from this device. Wait a few minutes and try again, or ask an administrator.")
 
-    user = db.query(User).filter(User.username == username).with_for_update().first()
+    user = find_user(db, form.username)
     if user is None:
         verify_password(form.password, DUMMY_HASH)  # same work as a real check: don't reveal which usernames exist
         db.add(LoginFailure(username=username, client=client, failed_at=now))

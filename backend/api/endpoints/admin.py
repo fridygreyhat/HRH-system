@@ -30,7 +30,7 @@ from ...core.roles import (
     SYSTEM_ADMIN,
     TECHNICAL_OFFICER,
 )
-from ...core.security import CurrentUser, get_current_user, get_user_roles, hash_password, load_current_user, require_roles
+from ...core.security import CurrentUser, get_current_user, get_user_roles, hash_password, load_current_user, require_roles, username_taken
 from ...core.phones import tz_mobile
 from ...core.serialize import mask_phone, to_dict
 from ...core.settings import DEFAULTS, SETTING_DESCRIPTIONS, all_settings
@@ -617,7 +617,9 @@ def list_users(db: Session = Depends(get_db), _: CurrentUser = Depends(require_r
 
 @router.post("/users", status_code=201)
 def create_user(body: UserCreate, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(SYSTEM_ADMIN))):
-    user = User(username=body.username, hashed_password=hash_password(body.password), full_name=body.full_name, phone=body.phone,
+    if username_taken(db, body.username):
+        raise HTTPException(status_code=409, detail="Username or phone already in use")
+    user = User(username=body.username.strip(), hashed_password=hash_password(body.password), full_name=body.full_name, phone=body.phone,
                 email=body.email, preferred_language=body.preferred_language, must_change_password=True)
     db.add(user)
     try:
@@ -881,7 +883,7 @@ def unlock(user_id: int, db: Session = Depends(get_db), current: CurrentUser = D
     _guard_super_admin(db, current, user)
     user.failed_login_count, user.locked_until = 0, None
     from ...models import LoginFailure
-    db.query(LoginFailure).filter(LoginFailure.username == user.username).delete()  # every device may try again
+    db.query(LoginFailure).filter(LoginFailure.username.in_([user.username, user.username.lower()])).delete()  # every device may try again
     system_audit.record(db, current, "user", user.id, "unlock")
     _commit(db)
     return _user_out(db, user)
