@@ -59,3 +59,38 @@ def test_the_received_list_shows_each_salary_as_paid_once_recorded_with_proof(ap
     _, row = listed(api, state)
     assert (row["payment_status"], row["paid_amount"]) == ("PART_PAID", "50000.00")
     assert regional(api, state, db)["paid_providers"] == paid_before
+
+
+def test_the_provider_gets_an_sms_when_their_salary_is_recorded_as_paid(api, db, signed_month):
+    from backend.models import SMSOutbox, Staff
+    from backend.services.payroll_payments import month_words
+    state = signed_month
+    phone = db.get(Staff, state["staff_id"]).verified_phone
+
+    def messages():
+        db.expire_all()
+        return db.query(SMSOutbox).filter_by(event_name="SALARY_PAYMENT_RECORDED", destination_phone=phone).all()
+
+    before = {m.id for m in messages()}  # earlier tests may have paid this person in other months
+
+    def new():
+        return [m for m in messages() if m.id not in before]
+
+    pay(api, state, [{"staff_id": state["staff_id"]}], "FAILED-1", status="FAILED")
+    assert new() == []  # a failed transfer tells nobody they were paid
+
+    paid = pay(api, state, [{"staff_id": state["staff_id"]}], "BANK-SMS-1")
+    sent = new()
+    assert len(sent) == 1 and sent[0].related_type == "payroll_payment" and sent[0].related_id == paid["payments"][0]["id"]
+    assert "BANK-SMS-1" in sent[0].message_body
+    assert month_words(state["month"], sent[0].language) in sent[0].message_body
+    assert "150" not in sent[0].message_body  # no amount in an SMS
+
+    pay(api, state, [{"staff_id": state["staff_id"]}], "BANK-SMS-2", expect=409)  # already paid in full: no payment, no SMS
+    assert len(new()) == 1
+
+
+def test_month_words_in_both_languages():
+    from backend.services.payroll_payments import month_words
+    assert month_words("2026-11", "en") == "November 2026"
+    assert month_words("2026-01", "sw") == "Januari 2026"

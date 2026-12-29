@@ -15,7 +15,7 @@ from ..core.settings import get_setting
 from ..core.timeutil import local_today
 from ..models import PayrollPayment, Staff, User, utcnow
 from . import monthly_report_approval as reports
-from . import payments
+from . import notifications, payments
 from .salary_timesheets import OTHER_ROW, signed
 
 MAX_ROWS = 2000
@@ -157,6 +157,8 @@ def record(db, current, org, month: str, items_json: str, payment_date: date, re
             db.add(payment)
             created.append(payment)
         db.flush()
+        if status == "PAID":
+            _tell_paid(db, created, month, reference)
         audit.record(db, current, "organization", org.id, "record_salary_payments", after={
             "month": month, "reference": reference, "status": status, "payment_date": str(payment_date),
             "payment_method": method, "payments": {str(p.staff_id): str(p.amount) for p in created},
@@ -166,6 +168,29 @@ def record(db, current, org, month: str, items_json: str, payment_date: date, re
             remove_file(stored["storage_key"])
         raise
     return created
+
+
+MONTHS = {
+    "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    "sw": ["Januari", "Februari", "Machi", "Aprili", "Mei", "Juni", "Julai", "Agosti", "Septemba", "Oktoba", "Novemba", "Desemba"],
+}
+
+
+def month_words(month: str, language: str) -> str:
+    """2026-11 as "November 2026" (or "Novemba 2026"), in the provider's language."""
+    year, number = month.split("-")
+    return f"{MONTHS.get(language, MONTHS['en'])[int(number) - 1]} {year}"
+
+
+def _tell_paid(db, created, month: str, reference: str) -> None:
+    """Queue one SMS for each provider paid, in this transaction: it goes only if the payments are saved."""
+    for payment in created:
+        staff = db.get(Staff, payment.staff_id)
+        user = db.get(User, staff.user_id) if staff and staff.user_id else None
+        language = user.preferred_language if user else "sw"
+        notifications.enqueue(db, "SALARY_PAYMENT_RECORDED", user, staff.verified_phone if staff else None,
+                              related=("payroll_payment", payment.id, "PAID"),
+                              month=month_words(month, language), reference=reference)
 
 
 def remove_file(key: str) -> None:
