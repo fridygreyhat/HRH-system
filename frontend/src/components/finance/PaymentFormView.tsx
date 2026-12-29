@@ -35,6 +35,8 @@ export interface PaymentForm {
   columns: string[];
   rows: PaymentFormRow[];
   totals: Record<string, string>;
+  /** Payroll for CHWs only: their monthly allowance, paid to the mobile wallet instead of a bank account. */
+  allowance?: boolean;
   /** Services: routed claims Central Finance has not approved yet. They are not on the form. */
   awaiting_central_review?: { claims: number; amount: string };
 }
@@ -68,6 +70,7 @@ function cells(form: PaymentForm, row: PaymentFormRow, sw: boolean): React.React
     return [row.sn, row.name, row.cadre || '', row.region, row.facility, num(row.days), <ServicesSummary row={row} />, formAmount(row.total), row.mobile || missing];
   }
   const salary = row.checks?.includes(OTHER_ROW) ? (sw ? 'Kwenye mstari mwingine' : 'On other row') : formAmount(row.salary) || missing;
+  if (form.allowance) return [row.sn, row.name, row.cadre || '', row.region, row.facility, salary, num(row.days), formAmount(row.total), row.mobile || missing];
   return [row.sn, row.name, row.cadre || '', row.region, row.facility, salary, num(row.days), formAmount(row.total),
     row.bank_name || missing, row.bank_account_number || missing];
 }

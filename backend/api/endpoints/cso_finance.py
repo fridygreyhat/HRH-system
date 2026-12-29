@@ -103,12 +103,18 @@ def dashboard(cso_id: int, db: Session = Depends(get_db),
 
 MONTH = r"^\d{4}-(0[1-9]|1[0-2])$"
 Setting = Literal["Facility", "Community"]
+# Payroll is paid in two lists: SALARY (HCP and Data Clerk, bank) and CHW (allowance, mobile wallet); none means both.
+PayGroup = Literal["SALARY", "CHW"]
+
+
+def file_kind(pay_group, default):
+    return "chw-allowance" if pay_group == "CHW" else default
 
 
 @router.get("/salary-timesheets")
 def salary_timesheets(cso_id: int, month: str = Query(pattern=MONTH), region_id: int | None = Query(default=None, gt=0),
-                      setting: Setting | None = None, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(CSO_FINANCE))):
-    result = timesheets.signed(db, current, organization(db, current, cso_id), month, region_id, setting)
+                      setting: Setting | None = None, pay_group: PayGroup | None = None, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(CSO_FINANCE))):
+    result = timesheets.signed(db, current, organization(db, current, cso_id), month, region_id, setting, pay_group)
     result["providers"] = [{key: p[key] for key in timesheets.SCREEN_FIELDS} for p in result["providers"]]
     # Once the CSO records a salary as paid (with its proof), the list it received shows it as paid.
     paid = payroll_payments.paid_by_staff(db, month, [p["staff_id"] for p in result["providers"]])
@@ -122,10 +128,10 @@ def salary_timesheets(cso_id: int, month: str = Query(pattern=MONTH), region_id:
 
 @router.get("/salary-timesheets/export")
 def export_salary_timesheets(cso_id: int, month: str = Query(pattern=MONTH), region_id: int | None = Query(default=None, gt=0),
-                             setting: Setting | None = None, format: Literal["csv", "pdf"] = "csv",
+                             setting: Setting | None = None, pay_group: PayGroup | None = None, format: Literal["csv", "pdf"] = "csv",
                              db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(CSO_FINANCE))):
     org = organization(db, current, cso_id)
-    result = timesheets.signed(db, current, org, month, region_id, setting)
+    result = timesheets.signed(db, current, org, month, region_id, setting, pay_group)
     if not result["providers"]:
         raise HTTPException(404, "No signed Payroll timesheets are available for this month.")
     if format == "pdf" and len(result["providers"]) > timesheets.MAX_PDF_PROVIDERS:
@@ -135,11 +141,11 @@ def export_salary_timesheets(cso_id: int, month: str = Query(pattern=MONTH), reg
                                  "The CSV and the payment form include everyone.")
     payload = timesheets.csv_file(result) if format == "csv" else timesheets.pdf_file(result)
     system_audit.record(db, current, "organization", org.id, "download_salary_timesheets",
-                        after={"month": month, "region_id": region_id, "work_setting": setting, "format": format, "bank_details": True,
+                        after={"month": month, "region_id": region_id, "work_setting": setting, "pay_group": pay_group, "format": format, "bank_details": True,
                                "salaries": {p["staff_id"]: p["monthly_salary"] for p in result["providers"]}})
     db.commit()
     return Response(payload, media_type="text/csv; charset=utf-8" if format == "csv" else "application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="salary-timesheets-{month}-cso-{org.id}.{format}"',
+                    headers={"Content-Disposition": f'attachment; filename="{file_kind(pay_group, 'salary')}-timesheets-{month}-cso-{org.id}.{format}"',
                              "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 
@@ -151,9 +157,9 @@ def masked(account):
 
 @router.get("/payment-form")
 def payment_form(cso_id: int, month: str = Query(pattern=MONTH), region_id: int | None = Query(default=None, gt=0),
-                 setting: Setting | None = None, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(CSO_FINANCE))):
+                 setting: Setting | None = None, pay_group: PayGroup | None = None, db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(CSO_FINANCE))):
     """The signed Payroll as the payment form: one row per person, salary and bank."""
-    form = payment_forms.payroll_form(timesheets.signed(db, current, organization(db, current, cso_id), month, region_id, setting))
+    form = payment_forms.payroll_form(timesheets.signed(db, current, organization(db, current, cso_id), month, region_id, setting, pay_group))
     for row in form["rows"]:
         row["bank_account_number"] = masked(row["bank_account_number"])
     return form
@@ -161,20 +167,20 @@ def payment_form(cso_id: int, month: str = Query(pattern=MONTH), region_id: int 
 
 @router.get("/payment-form/export")
 def export_payment_form(cso_id: int, month: str = Query(pattern=MONTH), region_id: int | None = Query(default=None, gt=0),
-                        setting: Setting | None = None, format: Literal["pdf", "xlsx"] = "pdf",
+                        setting: Setting | None = None, pay_group: PayGroup | None = None, format: Literal["pdf", "xlsx"] = "pdf",
                         db: Session = Depends(get_db), current: CurrentUser = Depends(require_roles(CSO_FINANCE))):
     org = organization(db, current, cso_id)
-    form = payment_forms.payroll_form(timesheets.signed(db, current, org, month, region_id, setting))
+    form = payment_forms.payroll_form(timesheets.signed(db, current, org, month, region_id, setting, pay_group))
     if not form["rows"]:
         raise HTTPException(404, "No signed Payroll is available for this month. Regional Finance signs the Payroll report first.")
     payload = payment_forms.pdf_file(form) if format == "pdf" else payment_forms.xlsx_file(form)
     system_audit.record(db, current, "organization", org.id, "download_payment_form",
-                        after={"month": month, "region_id": region_id, "work_setting": setting, "format": format, "bank_details": True,
+                        after={"month": month, "region_id": region_id, "work_setting": setting, "pay_group": pay_group, "format": format, "bank_details": True,
                                "rows": len(form["rows"]), "totals": form["totals"]})
     db.commit()
     media = "application/pdf" if format == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     return Response(payload, media_type=media,
-                    headers={"Content-Disposition": f'attachment; filename="payroll-payment-form-{month}-cso-{org.id}.{format}"',
+                    headers={"Content-Disposition": f'attachment; filename="{file_kind(pay_group, 'payroll')}-payment-form-{month}-cso-{org.id}.{format}"',
                              "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
 
 

@@ -76,7 +76,7 @@ function LogTable({ rows, queue, sw, onOpen }: { rows: WorkLogSummary[]; queue: 
   );
 }
 
-export function ReviewWorkLogs({ initialType }: { initialType?: 'SERVICES' | 'PAYROLL' } = {}) {
+export function ReviewWorkLogs({ initialType, initialLogId }: { initialType?: 'SERVICES' | 'PAYROLL'; initialLogId?: number } = {}) {
   const { hasRole, lang: authLang } = useAuth();
   const lang = authLang === 'sw' ? 'sw' : 'en';
   const sw = lang === 'sw';
@@ -110,7 +110,10 @@ export function ReviewWorkLogs({ initialType }: { initialType?: 'SERVICES' | 'PA
     : { status, period_id: periodId, cadre, work_type: visibleWorkType, region_id: regionId };
   const path = tab === 'queue' ? `/worklogs${qs({ queue: true, work_type: visibleWorkType, region_id: regionId, cadre })}` : `/worklogs${qs({ status, period_id: periodId, cadre, work_type: visibleWorkType, region_id: regionId })}`;
   const logs = useApi<WorkLogSummary[]>(path);
-  const [openId, setOpenId] = useState<number | null>(null);
+  // Opened from Home on one waiting timesheet: show it straight away, over its list.
+  const [openId, setOpenId] = useState<number | null>(initialLogId ?? null);
+  // The next timesheet waiting for this reviewer, in the order of the list on screen (the decided one leaves it).
+  const nextWaiting = decides ? (logs.data && tab === 'queue' ? logs.data : waiting.data || []).find((row) => row.id !== openId)?.id : undefined;
   const t = (en: string, swText: string) => (sw ? swText : en);
   const typeName = (type: string) => workTypeName(type, lang);
   const statusName = (key: string) => (sw && WORKLOG_STATUS_LABELS_SW[key]) || WORKLOG_STATUS_LABELS[key];
@@ -243,7 +246,12 @@ export function ReviewWorkLogs({ initialType }: { initialType?: 'SERVICES' | 'PA
         {(rows) => <LogTable rows={rows} queue={tab === 'queue'} sw={sw} onOpen={setOpenId} />}
       </AsyncState>
 
-      {openId !== null && <WorkLogDrawer logId={openId} onClose={() => setOpenId(null)} onChanged={logs.reload} />}
+      {openId !== null && (
+        // key: each timesheet opens fresh, with no notice or half-done action carried over from the last one.
+        <WorkLogDrawer key={openId} logId={openId} onClose={() => setOpenId(null)}
+          onChanged={() => { logs.reload(); waiting.reload(); }}
+          onNext={nextWaiting ? () => setOpenId(nextWaiting) : undefined} />
+      )}
     </div>
   );
 }

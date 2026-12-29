@@ -26,6 +26,9 @@ WEEKDAYS_SW = ("Jtt", "Jnn", "Jtn", "Alh", "Ijm", "Jms", "Jpl")  # Monday first,
 NO_DAILY_TIMES = "Daily times are not stored in this older sign-off. Totals are correct."
 NOT_PAYMENT = "Documentation for salary payment. Approval is not payment."
 BANK_MISSING = "Bank details missing"
+# CHWs are paid a monthly allowance to their mobile wallet (the saved wallet number, else the registered phone);
+# HCPs and Data Clerks are paid a salary into their bank account.
+CHW = "CHW"
 SALARY_MISSING = "Salary amount missing"
 NOT_SIGNED = "Provider has not signed this timesheet"
 OTHER_ROW = "Salary is on this provider's other row"
@@ -38,6 +41,16 @@ SCREEN_FIELDS = ("staff_id", "provider_name", "cadre_name", "facility_name", "co
                  "region_name", "days_signed", "monthly_salary", "pay_components", "checks")
 
 
+
+
+PAY_GROUPS = {"SALARY": "HCP and Data Clerk salary", "CHW": "CHW allowance"}
+
+
+def in_pay_group(cadre_code, group) -> bool:
+    """Payroll is paid in two separate lists: CHW allowances (mobile wallet) and everyone else's salary (bank)."""
+    if group not in (None, *PAY_GROUPS):
+        raise HTTPException(422, "Choose SALARY (HCP and Data Clerk) or CHW (CHW allowance).")
+    return group is None or (cadre_code == CHW) == (group == "CHW")
 
 
 def month_title(month):
@@ -92,7 +105,8 @@ def with_payment(rows, people, amounts, parts=None):
             checks.append(SALARY_MISSING)
         else:
             paid.add(row["staff_id"])
-        if not all(bank[key] for key in ("bank_name", "bank_account_number")):
+        chw = row.get("cadre_code") == CHW
+        if not chw and not all(bank[key] for key in ("bank_name", "bank_account_number")):
             checks.append(BANK_MISSING)
         if row.get("other_cso"):
             checks.append(OTHER_CSO)
@@ -102,10 +116,11 @@ def with_payment(rows, people, amounts, parts=None):
                    days_signed=signed_days, salary_scale=scale or None,
                    monthly_salary=str(amount) if amount is not None else None,
                    pay_components=parts.get(scale) if amount is not None else None, checks=checks,
-                   bank_name=bank["bank_name"], bank_account_number=bank["bank_account_number"], bank_branch=bank["bank_branch"])
+                   bank_name=bank["bank_name"], bank_account_number=bank["bank_account_number"], bank_branch=bank["bank_branch"],
+                   mobile=bank.get("mobile_money_number") or getattr(person, "verified_phone", None) or "")
 
 
-def signed(db, current, organization, month, region_id=None, setting=None):
+def signed(db, current, organization, month, region_id=None, setting=None, group=None):
     """Latest Regional Finance sign-off per region; unsigned work never appears here."""
     reports.check_month(month)
     allowed = reports.cso_regions(db, current)
@@ -135,7 +150,7 @@ def signed(db, current, organization, month, region_id=None, setting=None):
     # Every row counts here, so choosing a region or setting cannot show a salary already on another row.
     people = {s.id: s for s in db.query(Staff).filter(Staff.id.in_({p["staff_id"] for p in rows}))}
     with_payment(rows, people, amounts_for(db, month), components_for(db, month))
-    providers = [p for p in rows if p["included"] and setting in (None, p["work_setting"])]
+    providers = [p for p in rows if p["included"] and setting in (None, p["work_setting"]) and in_pay_group(p["cadre_code"], group)]
     rm_step = bool(get_setting(db, "rm_approval_required"))
     stages = approval_stages(db, month, {p["staff_id"] for p in providers}, rm_step)
     for provider in providers:
@@ -150,7 +165,7 @@ def signed(db, current, organization, month, region_id=None, setting=None):
 
     return {
         "month": month, "organization_name": organization.name, "regions": regions, "providers": providers,
-        "work_setting": setting, "settings": setting_totals(providers),
+        "work_setting": setting, "pay_group": group, "settings": setting_totals(providers),
         # Payroll records hours only: the timesheet pages show each day's hours, not start and end times.
         "hours_only": bool(get_setting(db, "payroll_time_only")),
         "holidays": public_holidays.between(db, *pay_month_range(month)),
@@ -222,10 +237,10 @@ def csv_file(result):
     output = io.StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(["Month", "CSO", "Region", "Staff ID", "Provider", "Cadre", "Work setting", "Facility", "Community area", "Salary scale",
-                     "Days worked", "Days signed by provider", "Total hours", "Sick leave days", "Maternity leave days",
+                     "Days worked", "Days signed by provider", "Total hours", "Sick leave days", "Maternity leave days", "Paternity leave days",
                      "Monthly salary (TZS)",
                      *[f"{name} (TZS)" for _, name in CHW_PARTS],
-                     "Bank name", "Bank account number", "Bank branch", "Payment check",
+                     "Bank name", "Bank account number", "Bank branch", "Mobile wallet (CHW allowance)", "Payment check",
                      "Regional Finance sign-off", "Signed on", "Public holidays"]
                     + [f"Day {day.day}" for day in dates])
     for provider in result["providers"]:
@@ -237,10 +252,11 @@ def csv_file(result):
             result["month"], result["organization_name"], provider["region_name"], provider["staff_id"],
             provider["provider_name"], provider["cadre_name"], provider["work_setting"], provider["facility_name"],
             provider["community_area_name"], provider.get("salary_scale"),
-            provider["days"], provider["days_signed"], hours_text(provider["hours"]), leave.count("SICK"), leave.count("MATERNITY"),
+            provider["days"], provider["days_signed"], hours_text(provider["hours"]), leave.count("SICK"), leave.count("MATERNITY"), leave.count("PATERNITY"),
             provider["monthly_salary"],
             *part_amounts(provider),
-            provider["bank_name"], provider["bank_account_number"], provider["bank_branch"], "; ".join(provider["checks"]),
+            provider["bank_name"], provider["bank_account_number"], provider["bank_branch"],
+            provider.get("mobile") if provider.get("cadre_code") == CHW else "", "; ".join(provider["checks"]),
             provider["approved_by_name"], provider["approved_at"], holiday_text(result["holidays"]),
         ]] + [hours.get(day.isoformat(), "") for day in dates])
     return ("﻿" + output.getvalue()).encode("utf-8")
@@ -292,8 +308,9 @@ KINDS = {
 }
 
 
-LEAVE_SHORT = {"SICK": "SL", "MATERNITY": "ML"}
-LEAVE_NAMES = {"SICK": "Likizo ya ugonjwa / Sick leave", "MATERNITY": "Likizo ya uzazi / Maternity leave"}
+LEAVE_SHORT = {"SICK": "SL", "MATERNITY": "ML", "PATERNITY": "PL"}
+LEAVE_NAMES = {"SICK": "Likizo ya ugonjwa / Sick leave", "MATERNITY": "Likizo ya uzazi / Maternity leave",
+               "PATERNITY": "Likizo ya baba / Paternity leave"}
 
 
 def timesheet_page(provider, month, holidays, details, footer, heading=None, kind=None, services=None, times=True,
@@ -407,7 +424,8 @@ def pdf_file(result):
 
     title = month_title(result["month"])
     totals = result["totals"]
-    story = [p("Salary timesheets", styles["Title"]),
+    group = result.get("pay_group")
+    story = [p({"CHW": "CHW allowance timesheets", "SALARY": "Salary timesheets (HCP and Data Clerk)"}.get(group, "Salary timesheets"), styles["Title"]),
              p(f"{result['organization_name']} | {title}", styles["Heading3"]),
              p(f"Providers: {totals['providers']} | Days signed by providers: {totals['days_signed']} | "
                f"Hours worked: {hours_text(totals['hours'])}"),
@@ -422,7 +440,7 @@ def pdf_file(result):
     missing = [r["name"] for r in result["regions"] if r["included"] and not r["signed"]]
     if missing:
         story.append(p("Not in this file, because Regional Finance has not signed them: " + ", ".join(missing)))
-    for label, key in (("Bank details missing", "missing_bank"), ("Salary amount missing", "missing_salary"),
+    for label, key in (("Bank details missing (HCP and Data Clerk)", "missing_bank"), ("Salary amount missing", "missing_salary"),
                        ("Not signed by provider", "not_signed")):
         if result[key]:
             story.append(p(f"{label}: " + ", ".join(result[key])))
@@ -436,6 +454,7 @@ def pdf_file(result):
             (("Jina", "Name"), provider["provider_name"]), (("Kada", "Cadre"), provider["cadre_name"]),
             (("Ngazi ya mshahara", "Salary scale"), provider["salary_scale"]), (("Namba", "Staff ID"), provider["staff_id"]),
             (("Posho", "Monthly allowance") if chw else ("Mshahara", "Monthly salary"), salary),
+            (("Simu ya malipo", "Mobile wallet"), provider.get("mobile") or "Missing") if chw else
             (("Benki", "Bank"), " | ".join(str(provider[key] or "Missing") for key in ("bank_name", "bank_account_number", "bank_branch"))),
         ]
         footer = [f"Days signed by provider: {provider['days_signed']}. {NOT_PAYMENT}"]

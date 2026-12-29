@@ -176,19 +176,22 @@ export function SalaryTimesheets({ csoId, noCso = false }: { csoId: string; noCs
   const [month, setMonth] = useState(lastMonth);
   const [regionId, setRegionId] = useState('');
   const [setting, setSetting] = useState('');
+  // Payroll is paid in two separate lists: HCP and Data Clerk salaries (bank) and CHW allowances (mobile wallet).
+  const [payGroup, setPayGroup] = useState<'SALARY' | 'CHW'>('SALARY');
   const [preparing, setPreparing] = useState<'csv' | 'pdf' | 'form-pdf' | 'form-xlsx' | null>(null);
-  const query = { cso_id: csoId, month, region_id: regionId, setting };
+  const query = { cso_id: csoId, month, region_id: regionId, setting, pay_group: payGroup };
   const summary = useApi<SalaryTimesheetSummary>(csoId && month ? `/cso-finance/salary-timesheets${qs(query)}` : null);
   const download = useAction();
   const [showForm, setShowForm] = useState(false);
   const form = useApi<PaymentForm>(showForm && csoId && month ? `/cso-finance/payment-form${qs(query)}` : null);
-  const title = sw ? 'Majedwali ya mshahara' : 'Salary timesheets';
+  const title = sw ? 'Majedwali ya mshahara na posho ya CHW' : 'Salary timesheets and CHW allowance';
+  const fileKind = payGroup === 'CHW' ? 'chw-allowance' : 'salary';
 
   const save = async (format: 'csv' | 'pdf' | 'form-pdf' | 'form-xlsx') => {
     setPreparing(format);
     const file = await download.run(() => (format.startsWith('form-')
-      ? api.blob(`/cso-finance/payment-form/export${qs({ ...query, format: format.slice(5) })}`, 'GET', `payroll-payment-form-${month}.${format.slice(5)}`)
-      : api.blob(`/cso-finance/salary-timesheets/export${qs({ ...query, format })}`, 'GET', `salary-timesheets-${month}.${format}`)));
+      ? api.blob(`/cso-finance/payment-form/export${qs({ ...query, format: format.slice(5) })}`, 'GET', `${fileKind}-payment-form-${month}.${format.slice(5)}`)
+      : api.blob(`/cso-finance/salary-timesheets/export${qs({ ...query, format })}`, 'GET', `${fileKind}-timesheets-${month}.${format}`)));
     setPreparing(null);
     if (file) saveBlob(file);
   };
@@ -218,6 +221,13 @@ export function SalaryTimesheets({ csoId, noCso = false }: { csoId: string; noCs
               </select>
             </Field>
           )}
+          <Field label={sw ? 'Orodha ya malipo' : 'Pay list'}
+            hint={payGroup === 'CHW' ? (sw ? 'CHW pekee, hulipwa kwenye pochi ya simu' : 'CHWs only, paid to the mobile wallet') : (sw ? 'HCP na Karani wa Takwimu, hulipwa benki' : 'HCP and Data Clerk, paid to the bank')}>
+            <select value={payGroup} onChange={(event) => setPayGroup(event.target.value as 'SALARY' | 'CHW')}>
+              <option value="SALARY">{sw ? 'Mshahara: HCP na Karani wa Takwimu' : 'Salary: HCP and Data Clerk'}</option>
+              <option value="CHW">{sw ? 'Posho ya CHW' : 'CHW allowance'}</option>
+            </select>
+          </Field>
           <Field label={sw ? 'Watoa huduma' : 'Providers'}>
             <select value={setting} onChange={(event) => setSetting(event.target.value)}>
               <option value="">{sw ? 'Kituo na jamii' : 'Facility and community'}</option>
@@ -333,7 +343,7 @@ export function SalaryTimesheets({ csoId, noCso = false }: { csoId: string; noCs
               <p className="fin-footnote">{sw ? 'Sikukuu za umma mwezi huu' : 'Public holidays in this month'}: {data.holidays.map((day) => `${dateOnly(day.date)} ${day.name_en}`).join(' · ')}</p>
             )}
             <Alert>{download.error}</Alert>
-            {data.providers.length > 0 && <ProviderList key={`${month}-${regionId}-${setting}`} rows={data.providers} sw={sw} />}
+            {data.providers.length > 0 && <ProviderList key={`${month}-${regionId}-${setting}-${payGroup}`} rows={data.providers} sw={sw} />}
             <p className="fin-footnote">{sw
               ? 'PDF: ukurasa mmoja wa jedwali kwa kila mtoa huduma (mahudhurio na jumla za shughuli za mwezi), kisha fomu ya malipo mwishoni. CSV: mstari mmoja kwa kila mtoa huduma wenye mshahara, taarifa za benki na masaa ya kila siku. Hifadhi faili hizi kwa siri, na fungua safu ya namba ya akaunti kama maandishi ili lahajedwali zisibadilishe namba.'
               : 'PDF: one timesheet page per provider (attendance and the month\'s activity totals), then the payment form as the last pages. CSV: one row per provider with salary, bank details and hours for each day. Keep these files private, and open the bank account column as text so spreadsheets do not change the numbers.'}</p>

@@ -357,6 +357,14 @@ keeping rates editable and deletable, without rewriting financial history.
 - The user confirmed that Services remain payable by **FHI360** and Payroll by
   the provider's **assigned CSO**. Regional mapping narrows CSO eligibility; it
   does not permit selecting a different regional CSO or paying Services via CSO.
+- The user decided (2026-12-30) that the CSO pays CHWs a **monthly allowance to
+  their mobile wallet** (saved wallet number, else the registered phone), not
+  into a bank account; HCP and Data Clerk salaries stay on bank accounts. Payroll
+  files are made as two separate pay lists (`pay_group`): **SALARY** leaves CHWs
+  out, **CHW** has CHWs only, with mobile number, days, facility and region.
+  Regional Finance and CSO Finance both get both lists. A CHW with no bank
+  account is not flagged. **Why:** CHW allowances are paid separately from
+  salaries, by mobile money.
 - New CSO allocations and v2 payroll budget resolution use the exact
   **CSO × Region × Activity category × Pay period**. Never fall back to an
   all-region or another-region allocation. Historical global allocations and

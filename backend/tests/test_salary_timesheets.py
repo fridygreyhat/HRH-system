@@ -10,7 +10,7 @@ import pytest
 
 from backend.models import (AuditEvent, Cadre, CommunityArea, CSORegionAssignment, District, Facility, FinanceMonthlyReport, PaymentClaim,
                             PayPeriod, Region, SalaryScaleAmount, Staff, StaffAssignment, User, UserScope, WorkLog, WorkLogEntry, WorkLogMeasure, utcnow)
-from backend.services import monthly_report_approval as reports
+from backend.services import monthly_report_approval as reports, payment_forms
 from backend.services.salary_timesheets import hours_text
 from .conftest import make_period
 from .test_finance_missing_rates import unpriced_log
@@ -600,4 +600,50 @@ def test_a_cso_finance_officer_without_cadres_still_receives_the_signed_payroll(
     finally:
         for cadre_id in saved:
             db.add(UserReviewCadre(user_id=officer.id, cadre_id=cadre_id))
+        db.commit()
+
+
+def test_chw_allowance_is_a_separate_mobile_wallet_list_for_the_cso(api, db, mixed):
+    """CHWs are paid a monthly allowance to their mobile wallet, on their own list; the salary list leaves them out."""
+    from openpyxl import load_workbook
+    set_amount(api, mixed, "700000.00")
+    chw, hcp = mixed["facility_person"], mixed["community_person"]
+    salary = api.get(f"{mixed['summary']}&pay_group=SALARY", "csofin1")
+    allowance = api.get(f"{mixed['summary']}&pay_group=CHW", "csofin1")
+    assert [r["provider_name"] for r in salary["providers"]] == [hcp.legal_name]
+    assert [r["provider_name"] for r in allowance["providers"]] == [chw.legal_name]
+    assert allowance["totals"]["salary"] == "150000.00" and salary["totals"]["salary"] == "700000.00"
+    api.get(f"{mixed['summary']}&pay_group=OTHER", "csofin1", expect=422)
+
+    # A CHW without a bank account is not flagged: the allowance goes to the mobile wallet.
+    saved = (chw.bank_name, chw.bank_account_number, chw.mobile_money_number)
+    chw.bank_name, chw.bank_account_number, chw.mobile_money_number = None, None, "+255754000111"
+    db.commit()
+    try:
+        allowance = api.get(f"{mixed['summary']}&pay_group=CHW", "csofin1")
+        assert allowance["missing_bank"] == [] and allowance["providers"][0]["checks"] == []
+        form = api.get(mixed["summary"].replace("salary-timesheets", "payment-form") + "&pay_group=CHW", "csofin1")
+        assert form["allowance"] is True and form["columns"] == payment_forms.CHW_PAYROLL_COLUMNS
+        assert [(r["name"], r["mobile"], r["days"] >= 1, r["facility"] != "") for r in form["rows"]] == [(chw.legal_name, "+255754000111", True, True)]
+        assert "Monthly allowance payments" in form["activity"]
+        book = api.client.get(mixed["export"].replace("salary-timesheets", "payment-form") + "&pay_group=CHW&format=xlsx",
+                              headers=bearer(api, "csofin1"))
+        assert book.status_code == 200 and "chw-allowance-payment-form" in book.headers["content-disposition"]
+        sheet = load_workbook(io.BytesIO(book.content)).active
+        header = [c.value for c in sheet[7]]
+        assert header == payment_forms.CHW_PAYROLL_COLUMNS
+        row = dict(zip(header, [c.value for c in sheet[8]]))
+        assert (row["Name"], row["Mobile No. for (Mobile Wallet Payment)"], row["Total amount"]) == (chw.legal_name, "+255754000111", 150000)
+        assert row["Region"] and row["Health facility"] and row["No. of days filled"] >= 1
+        rows = file_rows(api, mixed, "&pay_group=CHW")
+        # The CSV keeps a leading + from being read as a formula, as for every other cell.
+        assert [(r["Provider"], r["Mobile wallet (CHW allowance)"], r["Bank name"]) for r in rows] == [(chw.legal_name, "'+255754000111", "")]
+        pdf = api.client.get(f"{mixed['export']}&pay_group=CHW&format=pdf", headers=bearer(api, "csofin1"))
+        assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+        # The salary list's files have no CHW in them.
+        assert [r["Provider"] for r in file_rows(api, mixed, "&pay_group=SALARY")] == [hcp.legal_name]
+        both = api.get(mixed["summary"].replace("salary-timesheets", "payment-form") + "&pay_group=SALARY", "csofin1")
+        assert both["columns"] == payment_forms.PAYROLL_COLUMNS and [r["name"] for r in both["rows"]] == [hcp.legal_name]
+    finally:
+        chw.bank_name, chw.bank_account_number, chw.mobile_money_number = saved
         db.commit()

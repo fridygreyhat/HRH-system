@@ -34,6 +34,8 @@ export interface PaymentCheck {
   bank_branch: string | null;
   mobile_number: string | null;
   mobile_is_wallet: boolean;
+  /** A CHW: the CSO pays the monthly allowance to the mobile number, not into a bank account. */
+  paid_by_mobile?: boolean;
   bank_missing: boolean;
 }
 
@@ -50,7 +52,7 @@ export function usePaymentChecks(month: string, regionId: string, workType: Work
   return useApi<PaymentChecks>(enabled && month && regionId ? `/finance/payment-checks${qs({ month, region_id: regionId, work_type: workType })}` : null);
 }
 
-const LEAVE: Record<string, [string, string]> = { SICK: ['Sick leave', 'Likizo ya ugonjwa'], MATERNITY: ['Maternity leave', 'Likizo ya uzazi'] };
+const LEAVE: Record<string, [string, string]> = { SICK: ['Sick leave', 'Likizo ya ugonjwa'], MATERNITY: ['Maternity leave', 'Likizo ya uzazi'], PATERNITY: ['Paternity leave', 'Likizo ya baba'] };
 
 function weekday(date: string, sw: boolean) {
   const d = new Date(`${date}T00:00:00`);
@@ -60,20 +62,25 @@ function weekday(date: string, sw: boolean) {
 /** Where the provider will be paid, and each day of their summary timesheet. */
 export function ProviderCheck({ check, workType, sw }: { check: PaymentCheck; workType: WorkType; sw: boolean }) {
   const payroll = workType === 'PAYROLL';
+  // Payroll: the CSO pays a salary into the bank, but a CHW's allowance to the mobile wallet. Services: FHI360, mobile.
+  const bankPays = payroll && !check.paid_by_mobile;
   const leave = Object.entries(check.leave_days || {});
   return (
     <div className="stack payment-check">
       <dl className="payment-check-numbers">
-        <div className={payroll ? 'is-paid-here' : ''}>
-          <dt>{sw ? 'Akaunti ya benki' : 'Bank account'}{payroll ? (sw ? ' · CSO inalipa hapa' : ' · the CSO pays here') : ''}</dt>
+        <div className={bankPays ? 'is-paid-here' : ''}>
+          <dt>{sw ? 'Akaunti ya benki' : 'Bank account'}{bankPays ? (sw ? ' · CSO inalipa hapa' : ' · the CSO pays here') : ''}</dt>
           <dd>
             {check.bank_account_number
               ? <><strong className="mono">{check.bank_account_number}</strong> <span className="muted">{check.bank_name}{check.bank_branch ? `, ${check.bank_branch}` : ''}</span></>
               : <span className="badge badge-warn">{check.bank_missing ? (sw ? 'Haijahifadhiwa: CSO haiwezi kulipa' : 'Not saved: the CSO cannot pay') : (sw ? 'Haihitajiki' : 'Not needed')}</span>}
           </dd>
         </div>
-        <div className={!payroll ? 'is-paid-here' : ''}>
-          <dt>{check.mobile_is_wallet ? (sw ? 'Namba ya pochi ya simu' : 'Mobile wallet number') : (sw ? 'Namba ya simu iliyosajiliwa' : 'Registered mobile number')}{!payroll ? (sw ? ' · FHI360 inalipa hapa' : ' · FHI360 pays here') : ''}</dt>
+        <div className={!bankPays ? 'is-paid-here' : ''}>
+          <dt>
+            {check.mobile_is_wallet ? (sw ? 'Namba ya pochi ya simu' : 'Mobile wallet number') : (sw ? 'Namba ya simu iliyosajiliwa' : 'Registered mobile number')}
+            {!payroll ? (sw ? ' · FHI360 inalipa hapa' : ' · FHI360 pays here') : check.paid_by_mobile ? (sw ? ' · CSO inalipa posho hapa' : ' · the CSO pays the allowance here') : ''}
+          </dt>
           <dd>{check.mobile_number ? <strong className="mono">{check.mobile_number}</strong> : <span className="badge badge-warn">{sw ? 'Haijahifadhiwa' : 'Not saved'}</span>}</dd>
         </div>
       </dl>

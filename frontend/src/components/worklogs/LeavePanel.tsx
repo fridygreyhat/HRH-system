@@ -7,10 +7,11 @@ import { WorkLogDetail } from '../../types';
 import { Alert, Field } from '../ui';
 import { Icon } from '../Icon';
 
-/** Sick and maternity leave, recorded as in Odoo: a type, the first and last day, and a short description. */
+/** Sick, maternity and paternity leave, recorded as in Odoo: a type, the first and last day, and a short description. */
 export const LEAVE_TYPES: Record<string, { en: string; sw: string; short: string }> = {
   SICK: { en: 'Sick leave', sw: 'Likizo ya ugonjwa', short: 'SL' },
   MATERNITY: { en: 'Maternity leave', sw: 'Likizo ya uzazi', short: 'ML' },
+  PATERNITY: { en: 'Paternity leave', sw: 'Likizo ya baba', short: 'PL' },
 };
 
 export const leaveName = (type: string | null | undefined, sw: boolean) =>
@@ -65,8 +66,8 @@ export function LeavePanel({ log, onSaved }: { log: WorkLogDetail; onSaved: (log
       </div>
       <p className="muted small">{taken.length
         ? taken.map(([key, n]) => `${leaveName(key, sw)}: ${n} ${sw ? 'siku' : n === 1 ? 'day' : 'days'}`).join(' · ')
-        : sw ? 'Ulikuwa kwenye likizo ya ugonjwa au ya uzazi? Rekodi siku hizo hapa badala ya masaa.'
-          : 'Were you on sick or maternity leave? Record those days here instead of hours.'}</p>
+        : sw ? 'Ulikuwa kwenye likizo ya ugonjwa, ya uzazi au ya baba? Rekodi siku hizo hapa badala ya masaa.'
+          : 'Were you on sick, maternity or paternity leave? Record those days here instead of hours.'}</p>
       {open && (
         <form className="stack" onSubmit={submit} aria-label={sw ? 'Rekodi likizo' : 'Record leave'}>
           <Field label={sw ? 'Aina ya likizo' : 'Leave type'}>

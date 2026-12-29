@@ -29,10 +29,10 @@ test('records maternity leave from one day to another, with the type and descrip
   const saved = jest.fn();
   api.post.mockResolvedValue({ ...log, totals: { ...log.totals, leave_days: { SICK: 0, MATERNITY: 7 } } });
   act(() => root.render(<LeavePanel log={log} onSaved={saved} />));
-  expect(host.textContent).toContain('Were you on sick or maternity leave?');
+  expect(host.textContent).toContain('Were you on sick, maternity or paternity leave?');
   act(() => Simulate.click([...host.querySelectorAll('button')].find(b => b.textContent === 'Record leave')));
   const [type] = host.querySelectorAll('select');
-  expect([...type.options].map(o => o.textContent)).toEqual(['Sick leave', 'Maternity leave']);
+  expect([...type.options].map(o => o.textContent)).toEqual(['Sick leave', 'Maternity leave', 'Paternity leave']);
   act(() => Simulate.change(type, { target: { value: 'MATERNITY' } }));
   const [from, to] = host.querySelectorAll('input[type="date"]');
   act(() => Simulate.change(from, { target: { value: '2026-11-02' } }));

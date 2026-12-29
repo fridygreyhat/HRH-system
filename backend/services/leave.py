@@ -1,4 +1,4 @@
-"""Sick and maternity leave on a Payroll timesheet, recorded the way Odoo records time off.
+"""Sick, maternity and paternity leave on a Payroll timesheet, recorded the way Odoo records time off.
 
 The provider picks the leave type, the first and last day and a short description. Every working day in between
 (Monday to Saturday, not a public holiday, inside the pay period and not in the future) becomes a leave day on the
@@ -15,6 +15,8 @@ from . import public_holidays
 LEAVE_TYPES = {
     "SICK": {"en": "Sick leave", "sw": "Likizo ya ugonjwa", "short": "SL"},
     "MATERNITY": {"en": "Maternity leave", "sw": "Likizo ya uzazi", "short": "ML"},
+    # Tanzania: at least 3 days within 7 days of the child's birth (Employment and Labour Relations Act, s. 34).
+    "PATERNITY": {"en": "Paternity leave", "sw": "Likizo ya baba", "short": "PL"},
 }
 MAX_DAYS = 120  # maternity leave in Tanzania is 84 days, or 100 for more than one child
 

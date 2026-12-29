@@ -34,6 +34,8 @@ def test_regional_finance_checks_payment_numbers_then_the_cso_receives_payroll_a
         assert rows[chw.id]["mobile_number"] == "+255754000111" and rows[chw.id]["mobile_is_wallet"]
         assert rows[chw.id]["attendance"] and rows[chw.id]["days"] >= 1 and not rows[chw.id]["bank_missing"]
         assert rows[hcp.id]["bank_missing"] and rows[hcp.id]["mobile_number"] == hcp.verified_phone
+        # The CHW allowance goes to the mobile wallet; the HCP salary into the bank.
+        assert rows[chw.id]["paid_by_mobile"] and not rows[hcp.id]["paid_by_mobile"]
         assert checks["bank_missing"] >= 1
         listing = api.get(f"/finance/bulk-review?work_type=PAYROLL&month={month}&region_id={region}", rf)
         assert {row["staff_id"] for row in listing["rows"]} >= {chw.id, hcp.id}

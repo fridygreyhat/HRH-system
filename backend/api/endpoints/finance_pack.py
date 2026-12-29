@@ -30,19 +30,23 @@ def facilities(region_id: int = Query(gt=0), db: Session = Depends(get_db), curr
     return finance_pack.facilities(db, current, region_id)
 
 
-def _selection(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id=None):
-    return finance_pack.pack(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id)
+# Payroll is paid in two lists: SALARY (HCP and Data Clerk, bank) and CHW (allowance, mobile wallet). Ignored for Services.
+PayGroup = Optional[Literal["SALARY", "CHW"]]
+
+
+def _selection(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id=None, pay_group=None):
+    return finance_pack.pack(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id, pay_group)
 
 
 @router.get("")
 def summary(work_type: Literal["PAYROLL", "SERVICES"], month: str = Query(pattern=MONTH),
             region_id: Optional[int] = Query(default=None, gt=0), facility_id: Optional[int] = Query(default=None, gt=0),
             staff_id: Optional[int] = Query(default=None, gt=0), cadre_id: Optional[int] = Query(default=None, gt=0),
-            db: Session = Depends(get_db), current=Depends(FINANCE)):
+            pay_group: PayGroup = None, db: Session = Depends(get_db), current=Depends(FINANCE)):
     """Who is in the selection, their days, hours, amount and status. Bank and phone numbers stay in the files."""
-    data = _selection(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id)
+    data = _selection(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id, pay_group)
     keys = ("staff_id", "name", "cadre", "region", "facility", "community_area", "days", "hours", "amount", "currency", "state")
-    return {**{k: data[k] for k in ("work_type", "month", "region", "facility", "totals")},
+    return {**{k: data[k] for k in ("work_type", "month", "region", "facility", "pay_group", "totals")},
             "people": [{k: p[k] for k in keys} | {"activities": len(p["indicators"])} for p in data["people"]]}
 
 
@@ -62,21 +66,22 @@ def download(what: Literal["timesheets", "activities", "summary", "import"], for
              work_type: Literal["PAYROLL", "SERVICES"], month: str = Query(pattern=MONTH),
              region_id: Optional[int] = Query(default=None, gt=0), facility_id: Optional[int] = Query(default=None, gt=0),
              staff_id: Optional[int] = Query(default=None, gt=0), cadre_id: Optional[int] = Query(default=None, gt=0),
-             group_by: Literal["person", "facility", "region", "cadre", "all"] = "person",
+             group_by: Literal["person", "facility", "region", "cadre", "all"] = "person", pay_group: PayGroup = None,
              db: Session = Depends(get_db), current=Depends(FINANCE)):
     if (what, format) not in FILES:
         raise HTTPException(422, "This download is not available in that format.")
-    data = _selection(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id)
+    data = _selection(db, current, work_type, month, region_id, facility_id, staff_id, cadre_id, pay_group)
     if not data["people"]:
         raise HTTPException(404, "Nobody is in this selection for the month.")
     media, build = FILES[(what, format)]
     payload = build(db, data, group_by)
     audit.record(db, current, "finance_download", f"{work_type}:{month}", f"download_{what}",
                  after={"format": format, "region_id": region_id, "facility_id": facility_id, "staff_id": staff_id,
-                        "cadre_id": cadre_id, "group_by": group_by if what == "activities" else None,
+                        "cadre_id": cadre_id, "pay_group": data["pay_group"], "group_by": group_by if what == "activities" else None,
                         "people": len(data["people"]), "bank_or_phone": what in ("timesheets", "summary", "import")})
     db.commit()
     place = re.sub(r"[^a-z0-9]+", "-", "-".join(filter(None, (data["region"], data["facility"], data["cadre"]))).lower()).strip("-") or "all"
-    name = f"{work_type.lower()}-{what}{'-by-' + group_by if what == 'activities' else ''}-{month}-{place}.{format}"
+    kind = {"CHW": "chw-allowance", "SALARY": "payroll-salary"}.get(data["pay_group"], work_type.lower())
+    name = f"{kind}-{what}{'-by-' + group_by if what == 'activities' else ''}-{month}-{place}.{format}"
     return Response(payload, media_type=media, headers={"Content-Disposition": f'attachment; filename="{name}"',
                                                         "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})

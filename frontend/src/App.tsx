@@ -119,7 +119,12 @@ export const PAGES: Page[] = [
     icon: 'clipboard',
     group: 'Work',
     roles: [...REVIEWERS, 'OVERSIGHT', 'FHI360_FINANCE'],
-    render: (target) => <ReviewWorkLogs initialType={target === 'PAYROLL' || target === 'SERVICES' ? target : undefined} />,
+    // "#/worklogs/PAYROLL" opens a list; "#/worklogs/PAYROLL-123" also opens that timesheet, one click from Home.
+    render: (target) => {
+      const [kind, id] = (target || '').split('-');
+      return <ReviewWorkLogs initialType={kind === 'PAYROLL' || kind === 'SERVICES' ? kind : undefined}
+        initialLogId={/^\d+$/.test(id || '') ? Number(id) : undefined} />;
+    },
   },
   {
     key: 'claims',
@@ -130,10 +135,13 @@ export const PAGES: Page[] = [
     roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'REGIONAL_FINANCE', 'RPM', 'OVERSIGHT', 'COMMUNITY_VERIFIER', 'PROVIDER'],
     render: (target) => <Claims initialTab={target} />,
   },
-  { key: 'prf-dashboard', label: 'PRF dashboard', description: 'Recorded PRFs, what is paid and the proof of payment', icon: 'chart', group: 'Finance', roles: ['FHI360_FINANCE', 'REGIONAL_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <PrfDashboard /> },
-  { key: 'batches', label: 'Payment batches', description: 'Payment exports, handoffs and receipts', icon: 'layers', group: 'Finance', roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'OVERSIGHT'], render: () => <Batches /> },
+  // Optional after-payment pages, hidden from the menu by choice (2026-12-29): PRF dashboard, Payment batches and
+  // Financial audit. Nothing else depends on them; remove `menu: false` to show one again. Proof of payment stays
+  // under Payment claims, and Service budgets stay because Services cannot go to Central Finance without one.
+  { key: 'prf-dashboard', menu: false, label: 'PRF dashboard', description: 'Recorded PRFs, what is paid and the proof of payment', icon: 'chart', group: 'Finance', roles: ['FHI360_FINANCE', 'REGIONAL_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <PrfDashboard /> },
+  { key: 'batches', menu: false, label: 'Payment batches', description: 'Payment exports, handoffs and receipts', icon: 'layers', group: 'Finance', roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'OVERSIGHT'], render: () => <Batches /> },
   { key: 'budgets', label: 'Service budgets', description: 'Monthly regional Services budgets', icon: 'wallet', group: 'Finance', roles: ['REGIONAL_FINANCE', 'FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <MonthlyServicesBudgets /> },
-  { key: 'reconciliation', label: 'Financial audit', description: 'Dashboard of salary, Services and budget; approved against paid', icon: 'shield', group: 'Finance', roles: ['FHI360_FINANCE', 'OVERSIGHT', 'REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <FinanceReconciliation /> },
+  { key: 'reconciliation', menu: false, label: 'Financial audit', description: 'Dashboard of salary, Services and budget; approved against paid', icon: 'shield', group: 'Finance', roles: ['FHI360_FINANCE', 'OVERSIGHT', 'REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <FinanceReconciliation /> },
   { key: 'salary-amounts', label: 'Salary amounts', description: 'Monthly salary for each scale', icon: 'wallet', group: 'Finance', roles: ['FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <SalaryAmounts /> },
   { key: 'cso', label: 'CSO payments', description: 'Payments, proof and salary timesheets', icon: 'wallet', group: 'Finance', roles: ['CSO_FINANCE'], render: (target) => <CsoPortal initialSection={target === 'salary' ? 'export' : undefined} /> },
   { key: 'community-claims', label: 'Community claims', description: 'Community claims and direct payment', icon: 'users', group: 'Finance', roles: ['PROVIDER', 'COMMUNITY_VERIFIER', 'TECHNICAL_OFFICER', 'CSO_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <CommunityClaims /> },
