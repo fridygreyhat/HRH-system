@@ -103,6 +103,12 @@ EVENTS: dict[str, dict] = {
         "en": "HRH: A payment for your {period} claim has been recorded as paid. Reference: {reference}.",
         "sw": "HRH: Malipo ya dai lako la {period} yamerekodiwa kuwa yamelipwa. Kumbukumbu: {reference}.",
     },
+    "SALARY_PAYMENT_RECORDED": {
+        "recipient": "Provider on Payroll (HCP, Data Clerk, CHW)",
+        "variables": ["month", "reference"],
+        "en": "HRH: Your CSO has recorded a payment of your {month} pay. Reference: {reference}.",
+        "sw": "HRH: CSO yako imerekodi malipo ya mshahara/posho yako ya {month}. Kumbukumbu: {reference}.",
+    },
     "REVIEW_DIGEST": {
         "recipient": "Reviewer (CTC In-Charge, Technical, RM, Regional Finance)",
         "variables": ["count", "total"],
