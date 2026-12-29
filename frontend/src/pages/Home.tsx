@@ -48,6 +48,13 @@ const COMMUNITY = '/claims?work_type=COMMUNITY';
 const CHANGES = '/staff/change-requests';
 const SIGNOFFS = '/finance/monthly-report/status';
 const PAYROLL_STATUS = '/cso-finance/payroll-status';
+/** The Services payment dashboard for the last twelve pay months: its awaiting_proof count is Central Finance's to-do. */
+const PRF_PROOF = (() => {
+  const end = payMonth(todayLocal());
+  const [y, m] = end.split('-').map(Number);
+  const start = new Date(y, m - 12, 1);
+  return `/finance/prf-dashboard?start=${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}&end=${end}`;
+})();
 const unsigned = (rows: any[]) => rows.filter(row => row.state !== 'SIGNED');
 
 /** Ordered by what a person most needs to do. Each one opens the exact place to do it, in one click. */
@@ -93,9 +100,15 @@ const TASKS: Task[] = [
     count: { path: SIGNOFFS, pick: rows => unsigned(rows).filter(row => row.work_type === 'PAYROLL').length },
   },
   {
-    key: 'central-prf', page: 'claims', icon: 'wallet', roles: ['FHI360_FINANCE'],
-    title: { en: 'PRF and proof of payment', sw: 'PRF na uthibitisho wa malipo' },
-    hint: { en: 'Download, record the PRF, upload proof', sw: 'Pakua, rekodi PRF, pakia uthibitisho' },
+    key: 'central-prf', page: 'claims', target: 'prf', icon: 'wallet', roles: ['FHI360_FINANCE'],
+    title: { en: 'Services payment report and PRF', sw: 'Ripoti ya malipo ya Huduma na PRF' },
+    hint: { en: 'Download the report, then record its PRF', sw: 'Pakua ripoti, kisha rekodi PRF yake' },
+  },
+  {
+    key: 'central-proof', page: 'services-proof', icon: 'receipt', roles: ['FHI360_FINANCE'],
+    title: { en: 'Upload proof of payment', sw: 'Pakia uthibitisho wa malipo' },
+    hint: { en: 'PRFs paid but without proof yet', sw: 'PRF zilizolipwa bila uthibitisho bado' },
+    count: { path: PRF_PROOF, pick: (data: any) => data?.kpis?.awaiting_proof ?? 0 },
   },
   {
     key: 'central-claims', page: 'claims', icon: 'receipt', roles: ['FHI360_FINANCE'],
@@ -108,6 +121,12 @@ const TASKS: Task[] = [
     title: { en: 'Payroll from Regional Finance', sw: 'Mshahara kutoka Fedha ya Mkoa' },
     hint: { en: 'Salary timesheets and payment form to pay', sw: 'Majedwali ya mshahara na fomu ya malipo' },
     count: { path: PAYROLL_STATUS, pick: rows => rows.filter(row => row.state === 'SIGNED').reduce((total, row) => total + row.signed_providers, 0) },
+  },
+  {
+    key: 'salary-proof', page: 'salary-proof', icon: 'check', roles: ['CSO_FINANCE'],
+    title: { en: 'Record salary payments and proof', sw: 'Rekodi malipo ya mishahara na uthibitisho' },
+    hint: { en: 'Signed salaries not yet recorded as paid', sw: 'Mishahara iliyosainiwa ambayo bado haijarekodiwa kulipwa' },
+    count: { path: PAYROLL_STATUS, pick: rows => rows.filter(row => row.state === 'SIGNED').reduce((total, row) => total + Math.max(0, row.signed_providers - (row.paid_providers || 0)), 0) },
   },
   {
     key: 'cso-payments', page: 'cso', icon: 'receipt', roles: ['CSO_FINANCE'],
@@ -584,6 +603,7 @@ export function Home() {
     [CHANGES]: useApi<any[]>(path(CHANGES)).data,
     [SIGNOFFS]: useApi<any[]>(path(SIGNOFFS)).data,
     [PAYROLL_STATUS]: useApi<any[]>(path(PAYROLL_STATUS)).data,
+    [PRF_PROOF]: useApi<any>(path(PRF_PROOF)).data,
   };
   if (!me) return null;
   const setup = SETUP.filter(step => hasRole(...step.roles));

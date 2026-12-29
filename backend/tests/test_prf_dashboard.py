@@ -121,3 +121,13 @@ def test_people_outside_finance_cannot_read_the_dashboard(api):
 def test_an_unknown_prf_is_not_found(api):
     response = api.client.get("/finance/prf-dashboard/999999", headers={"Authorization": f"Bearer {api.token('fhifin1')}"})
     assert response.status_code == 404
+
+
+
+def test_the_administrator_sees_every_paid_dashboard(api, claims):  # noqa: F811
+    _, month = claims("chw1", 300)
+    recorded = prf(api, int(download(api, month).headers["x-download-id"]), "PRF-ADMIN-1")
+    assert recorded["id"] in {r["id"] for r in dashboard(api, "admin", month)["prfs"]}
+    api.get(f"/finance/prf-dashboard/{recorded['id']}", "admin")
+    api.get("/monthly-service-budgets", "admin")
+    api.get(f"/finance/reconciliation/overview?start={month}&end={month}", "admin")
