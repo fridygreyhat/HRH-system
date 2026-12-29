@@ -1,9 +1,9 @@
 """The EpiC / FHI360 payment form: one row per person, as Finance prints and signs it.
 
-Central Finance gets it for routed Services (paid to a mobile wallet), CSO Finance for signed Payroll (paid to a bank).
+Central Finance gets it for routed Services (paid to a mobile wallet), CSO Finance for signed Payroll.
 Services: name, region, facility, days paid, total of all services, mobile number. Payroll: name, region, facility,
-monthly salary, days filled in on the timesheet, total, bank name and account. A form is a document only: it never
-pays or changes a record."""
+monthly salary, days filled in on the timesheet, total, bank name and account; CHWs are on a list of their own, their
+monthly allowance paid to the mobile wallet. A form is a document only: it never pays or changes a record."""
 import io
 from calendar import month_name
 from decimal import Decimal
@@ -32,7 +32,10 @@ SERVICES_COLUMNS = ["S/N", "Name", "Cadre", "Region", "Health facility", "No. of
 # Payroll counts every day filled in on the timesheet (Services counts the days paid).
 PAYROLL_COLUMNS = ["S/N", "Name", "Cadre", "Region", "Health facility", "Monthly salary", "No. of days filled",
                    "Total amount", "Bank name", "Account number"]
-MONEY = {"Monthly salary", "Total amount"}
+# CHWs are paid a monthly allowance to their mobile wallet, on a list of their own.
+CHW_PAYROLL_COLUMNS = ["S/N", "Name", "Cadre", "Region", "Health facility", "Monthly allowance", "No. of days filled",
+                       "Total amount", "Mobile No. for (Mobile Wallet Payment)"]
+MONEY = {"Monthly salary", "Monthly allowance", "Total amount"}
 # Where the printed header breaks, so long titles wrap between words.
 HEADER_LINES = {"Mobile No. for (Mobile Wallet Payment)": "Mobile No. for<br/>(Mobile Wallet<br/>Payment)"}
 
@@ -127,15 +130,17 @@ def payroll_form(result):
                      "cadre": p["cadre_name"], "cadre_code": p.get("cadre_code") or "", "salary": salary, "days": p["days"],
                      "subtotal": salary, "total": salary, "currency": "TZS",
                      "bank_name": p["bank_name"] or "", "bank_account_number": p["bank_account_number"] or "",
-                     "bank_branch": p["bank_branch"] or "", "checks": p["checks"]})
+                     "bank_branch": p["bank_branch"] or "", "mobile": p.get("mobile") or "", "checks": p["checks"]})
     cadres = joined(r["cadre"] for r in rows)
-    return {
+    form = {
         "kind": "PAYROLL", "month": result["month"], "organization_name": result["organization_name"],
         "activity": f"{cadres + ' ' if cadres else ''}Monthly salary payments - {result['organization_name']} - {month_text(result['month'])}",
         "venue": joined(r["region"] for r in rows), "columns": PAYROLL_COLUMNS,
         "rows": [{"sn": i, **r} for i, r in enumerate(rows, start=1)],
         "totals": _totals(rows, "total"),
     }
+    # The CHW allowance list on its own (pay_group CHW): mobile wallet columns on screen too, not bank ones.
+    return parts(form)[0] if rows and all(r["cadre_code"] == CHW for r in rows) else form
 
 
 # CHWs are paid an allowance and are listed apart; HCPs and Data Clerks share one list.
@@ -146,9 +151,12 @@ def parts(form):
     """The form split for paying: CHWs on their own, then HCPs and Data Clerks (and any other cadre) together. Each
     part is numbered from 1 with its own total. A form with people of only one kind stays as it is."""
     groups = [[r for r in form["rows"] if r.get("cadre_code") == CHW], [r for r in form["rows"] if r.get("cadre_code") != CHW]]
-    if not all(groups):
-        return [form]
     payroll = form["kind"] == "PAYROLL"
+    if not all(groups):
+        if payroll and groups[0]:  # CHWs only: their allowance list, paid to the mobile wallet
+            return [{**form, "columns": CHW_PAYROLL_COLUMNS, "allowance": True, "part": "CHW", "part_title": "CHW allowance",
+                     "activity": form["activity"].replace("Monthly salary payments", "Monthly allowance payments")}]
+        return [form]
     result = []
     for rows, chw in zip(groups, (True, False)):
         rows = [{**r, "sn": i} for i, r in enumerate(rows, start=1)]
@@ -163,8 +171,8 @@ def parts(form):
         result.append({**form, "activity": activity, "venue": joined(r["region"] for r in rows), "rows": rows,
                        "totals": _totals(rows, "total"), "part": "CHW" if chw else "OTHERS",
                        "part_title": ("CHW allowance" if payroll else "CHW") if chw else "HCP and Data Clerk",
-                       # A CHW is paid a monthly allowance, not a salary: only the printed words change, not the column.
-                       **({"labels": {"Monthly salary": "Monthly allowance"}, "allowance": True} if payroll and chw else {})})
+                       # A CHW is paid a monthly allowance to the mobile wallet, not a salary into a bank account.
+                       **({"columns": CHW_PAYROLL_COLUMNS, "allowance": True} if payroll and chw else {})})
     return result
 
 
@@ -193,6 +201,9 @@ def cells(form, row):
         return [row["sn"], row["name"], row.get("cadre") or "", row["region"], row["facility"], row["days"],
                 row.get("summary") or "—", money(row["total"]), row["mobile"]]
     missing = "Salary on other row" if OTHER_ROW in row["checks"] else "Missing"
+    if form.get("allowance"):
+        return [row["sn"], row["name"], row.get("cadre") or "", row["region"], row["facility"], money(row["salary"]) or missing,
+                row["days"], money(row["total"]), row.get("mobile") or "Missing"]
     return [row["sn"], row["name"], row.get("cadre") or "", row["region"], row["facility"], money(row["salary"]) or missing, row["days"],
             money(row["total"]), row["bank_name"] or "Missing", row["bank_account_number"] or "Missing"]
 
@@ -296,7 +307,8 @@ def _form_flowables(form, width):
                                 ("LINEBELOW", (0, 2), (0, 2), 0.5, colors.black)]))
 
     numeric = {i for i, c in enumerate(form["columns"]) if c in MONEY or c in ("S/N", "No. of days", "No. of days filled")}
-    shares = ([22, 100, 80, 55, 100, 65, 40, 65, 75, 85] if payroll else [22, 118, 104, 56, 124, 36, 210, 62, 84])
+    shares = ([22, 118, 90, 60, 120, 70, 45, 70, 100] if form.get("allowance") else
+              [22, 100, 80, 55, 100, 65, 40, 65, 75, 85] if payroll else [22, 118, 104, 56, 124, 36, 210, 62, 84])
     widths = [width * s / sum(shares) for s in shares]
     summary_at = form["columns"].index("Services summary") if "Services summary" in form["columns"] else None
     days_style = ParagraphStyle("formdays", parent=right, wordWrap=None)
@@ -437,7 +449,7 @@ def _form_sheet(book, sheet, form, suffix):
         values = cells(form, row)
         for index, value in enumerate(values, start=1):
             if index in money_columns:  # amounts are numbers, so Excel can add them; a missing one stays a note
-                raw = {"Monthly salary": row.get("salary"), "Total amount": row["total"]}.get(columns[index - 1])
+                raw = {"Monthly salary": row.get("salary"), "Monthly allowance": row.get("salary"), "Total amount": row["total"]}.get(columns[index - 1])
                 value = float(Decimal(str(raw))) if raw not in (None, "") else values[index - 1]
             cell = sheet.cell(first + offset, index, value)
             if isinstance(value, str) and value.startswith("="):
@@ -466,7 +478,7 @@ def _form_sheet(book, sheet, form, suffix):
     total.font = bold
     widths = {"S/N": 5, "Name": 28, "Cadre": 22, "Region": 13, "Health facility": 28, "Services": 26, "Services summary": 42,
               "No. of days": 8, "No. of days filled": 9,
-              "Monthly salary": 13, "Total amount": 14,
+              "Monthly salary": 13, "Monthly allowance": 13, "Total amount": 14,
               "Mobile No. for (Mobile Wallet Payment)": 18, "Bank name": 16, "Account number": 18, "Bank branch": 14}
     for index, title in enumerate(columns, start=1):
         sheet.column_dimensions[sheet.cell(first, index).column_letter].width = widths.get(title, 14)

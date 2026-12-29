@@ -28,8 +28,8 @@ from . import payment_forms, public_holidays
 from .finance_reports import authorized, monthly_summary
 from .provider_payment_details import details
 from .salary_amounts import CHW_PARTS, amounts_for, components_for
-from .salary_timesheets import (MAX_PDF_PROVIDERS, NOT_PAYMENT, OTHER_ROW, _footer, month_title, timesheet_page,
-                                with_payment)
+from .salary_timesheets import (CHW, MAX_PDF_PROVIDERS, NOT_PAYMENT, OTHER_ROW, _footer, in_pay_group,
+                                month_title, timesheet_page, with_payment)
 from .v22_scope import regions_for
 
 SERVICES_STATE = {"PENDING_FINANCE_REVIEW": "Waiting for Regional Finance review", "FINANCE_REVIEWED": "Ready to send",
@@ -79,11 +79,14 @@ def cadres(db, current):
     query = db.query(Cadre).filter(Cadre.code.in_(["CHW", "HCP", "DATA_CLERK"]))
     if not current.unrestricted and current.review_cadres:
         query = query.filter(Cadre.id.in_(current.review_cadres))
-    return [{"id": c.id, "name": c.name} for c in query.order_by(Cadre.name)]
+    return [{"id": c.id, "name": c.name, "code": c.code} for c in query.order_by(Cadre.name)]
 
 
-def pack(db, current, work_type, month, region_id=None, facility_id=None, staff_id=None, cadre_id=None):
-    """Everyone in the selection, with attendance, activity month totals and what they are to be paid."""
+def pack(db, current, work_type, month, region_id=None, facility_id=None, staff_id=None, cadre_id=None, pay_group=None):
+    """Everyone in the selection, with attendance, activity month totals and what they are to be paid.
+
+    Payroll is paid in two separate lists, so its files are made for one pay_group at a time: SALARY (HCP and Data
+    Clerk, to the bank) leaves CHWs out, and CHW (their monthly allowance, to the mobile wallet) has CHWs only."""
     reports.check_month(month)
     _check(db, current, work_type, region_id)
     facility_name = db.get(Facility, facility_id).name if facility_id and db.get(Facility, facility_id) else None
@@ -99,18 +102,24 @@ def pack(db, current, work_type, month, region_id=None, facility_id=None, staff_
             else _central_services(db, current, month, region_id, facility_name, staff_id)
     if cadre_name:  # the CSO's and Central Finance's lists come from signed or approved records: filter by name
         people = [p for p in people if p["cadre"] == cadre_name]
+    if work_type == "PAYROLL":
+        people = [p for p in people if in_pay_group(p["cadre_code"], pay_group)]
+    else:
+        pay_group = None
     people.sort(key=lambda p: (p["region"], p["facility"] or "", p["name"]))
     region = db.get(Region, region_id).name if region_id else None
     totals = defaultdict(Decimal)
     for person in people:
         if person["amount"] is not None:
             totals[person["currency"]] += Decimal(person["amount"])
-    return {"work_type": work_type, "month": month, "region": region, "facility": facility_name, "cadre": cadre_name, "people": people,
+    return {"work_type": work_type, "month": month, "region": region, "facility": facility_name, "cadre": cadre_name,
+            "pay_group": pay_group, "people": people,
             "totals": {currency: str(total) for currency, total in totals.items()}}
 
 
 def _person(provider, **extra):
     return {"staff_id": provider["staff_id"], "name": provider["provider_name"], "cadre": provider["cadre_name"],
+            "cadre_code": provider.get("cadre_code") or "",
             "region": provider["region_name"], "facility": provider.get("facility_name") or "",
             "community_area": provider.get("community_area_name"), "days": provider["days"], "hours": provider["hours"],
             "attendance": provider.get("attendance", []), "indicators": provider.get("indicators", []),
@@ -129,7 +138,7 @@ def _regional_payroll(db, current, month, region_id, facility_id, staff_id, cadr
         signed[region.name] = {p["staff_id"] for p in latest.snapshot["regional"]["providers"]} if latest else set()
     return [_person(p, amount=None if OTHER_ROW in p["checks"] else p["monthly_salary"],
                     state="Signed and sent to CSO" if p["staff_id"] in signed.get(p["region_name"], set()) else "Not sent to CSO",
-                    bank_name=p["bank_name"] or "", bank_account_number=p["bank_account_number"] or "",
+                    mobile=p["mobile"], bank_name=p["bank_name"] or "", bank_account_number=p["bank_account_number"] or "",
                     bank_branch=p["bank_branch"] or "", checks=p["checks"]) for p in providers]
 
 
@@ -144,7 +153,7 @@ def _cso_payroll(db, current, month, region_id, facility_name, staff_id):
     providers = [p for p in result["providers"] if (not facility_name or p["facility_name"] == facility_name)
                  and (not staff_id or p["staff_id"] == staff_id)]
     return [_person(p, amount=None if OTHER_ROW in p["checks"] else p["monthly_salary"], state="Signed by Regional Finance",
-                    days=p["days"], bank_name=p["bank_name"] or "", bank_account_number=p["bank_account_number"] or "",
+                    days=p["days"], mobile=p["mobile"], bank_name=p["bank_name"] or "", bank_account_number=p["bank_account_number"] or "",
                     bank_branch=p["bank_branch"] or "", checks=p["checks"]) for p in providers]
 
 
@@ -243,7 +252,8 @@ def _central_services(db, current, month, region_id, facility_name, staff_id):
 
 def _title(data):
     where = " - ".join(filter(None, (data["region"], data["facility"], data.get("cadre"))))
-    kind = "Monthly salary payments" if data["work_type"] == "PAYROLL" else "Services payments"
+    kind = ({"CHW": "CHW monthly allowance payments", "SALARY": "HCP and Data Clerk monthly salary payments"}
+            .get(data.get("pay_group"), "Monthly salary payments") if data["work_type"] == "PAYROLL" else "Services payments")
     return f"{kind} - {payment_forms.month_text(data['month'])}" + (f" - {where}" if where else "")
 
 
@@ -252,11 +262,11 @@ def form(data):
     payroll = data["work_type"] == "PAYROLL"
     rows = []
     for i, p in enumerate(data["people"], start=1):
-        row = {"sn": i, "name": p["name"], "cadre": p["cadre"], "region": p["region"],
+        row = {"sn": i, "name": p["name"], "cadre": p["cadre"], "cadre_code": p["cadre_code"], "region": p["region"],
                "facility": p["facility"] or p["community_area"] or "", "days": p["days"],
                "subtotal": p["amount"], "total": p["amount"], "currency": p["currency"], "checks": p["checks"]}
         if payroll:
-            row.update(salary=p["amount"], bank_name=p["bank_name"], bank_account_number=p["bank_account_number"])
+            row.update(salary=p["amount"], bank_name=p["bank_name"], bank_account_number=p["bank_account_number"], mobile=p["mobile"])
         else:
             row.update(mobile=p["mobile"], claim_id=p["claim_id"], services="", summary=payment_forms.services_summary(p["breakdown"]))
         rows.append(row)
@@ -273,7 +283,9 @@ def timesheets_pdf(db, data):
     holidays = public_holidays.between(db, *pay_month_range(data["month"]))
     styles = getSampleStyleSheet()
     payroll = data["work_type"] == "PAYROLL"
-    story = [Paragraph("Payroll timesheets (salary)" if payroll else "Services timesheets", styles["Title"]),
+    title = {"CHW": "CHW allowance timesheets", "SALARY": "Payroll timesheets (HCP and Data Clerk salary)"}.get(
+        data.get("pay_group"), "Payroll timesheets (salary)") if payroll else "Services timesheets"
+    story = [Paragraph(title, styles["Title"]),
              Paragraph(escape(_title(data)), styles["Heading3"]),
              Paragraph(escape(f"Providers: {len(data['people'])} | Total: {payment_forms.total_text(form(data))}"), styles["Heading3"]),
              Paragraph("One timesheet page per provider (attendance and the month's activity totals), then the payment "
@@ -285,9 +297,13 @@ def timesheets_pdf(db, data):
                 (("Siku", "Days"), p["days"]), (("Hali", "Status"), p["state"])]
         if payroll and p["amount"] is not None and p.get("pay_components"):
             amount += " = " + " + ".join(f"{part['name']} {Decimal(part['amount']):,.0f}" for part in p["pay_components"])
-        info += ([(("Mshahara", "Monthly salary"), amount), (("Benki", "Bank"),
-                   " | ".join(x or "Missing" for x in (p["bank_name"], p["bank_account_number"], p["bank_branch"])))]
-                 if payroll else [(("Kiasi", "Amount"), amount), (("Simu ya malipo", "Mobile wallet"), p["mobile"] or "Missing")])
+        if payroll and p["cadre_code"] == CHW:  # the CHW allowance is paid to the mobile wallet
+            info += [(("Posho", "Monthly allowance"), amount), (("Simu ya malipo", "Mobile wallet"), p["mobile"] or "Missing")]
+        elif payroll:
+            info += [(("Mshahara", "Monthly salary"), amount), (("Benki", "Bank"),
+                      " | ".join(x or "Missing" for x in (p["bank_name"], p["bank_account_number"], p["bank_branch"])))]
+        else:
+            info += [(("Kiasi", "Amount"), amount), (("Simu ya malipo", "Mobile wallet"), p["mobile"] or "Missing")]
         provider = {"cadre_name": p["cadre"], "attendance": p["attendance"], "hours": p["hours"], "days": p["days"],
                     "indicators": p["indicators"]}
         story += [PageBreak(), *timesheet_page(provider, data["month"], holidays, info, [NOT_PAYMENT], heading=p["cadre"] or None,
@@ -392,7 +408,14 @@ IMPORT_COLUMNS = {
                 "Currency", "Bank name", "Account number", "Bank branch", "Status", *(name for _, name in CHW_PARTS)],
     "SERVICES": ["Staff ID", "Claim ID", "Name", "Cadre", "Region", "Facility", "Month", "Days", "Total amount", "Currency",
                  "Mobile number", "Status"],
+    # The CHW allowance list: paid to the mobile wallet, so the mobile number takes the bank columns' place.
+    "CHW": ["Staff ID", "Name", "TIN", "Cadre", "Region", "Facility", "Month", "Days filled", "Monthly allowance", "Total amount",
+            "Currency", "Mobile number", "Status", *(name for _, name in CHW_PARTS)],
 }
+
+
+def import_kind(data):
+    return "CHW" if data["work_type"] == "PAYROLL" and data.get("pay_group") == "CHW" else data["work_type"]
 TEXT_COLUMNS = {"Account number", "Mobile number", "Name", "Facility", "Bank name", "Bank branch", "TIN"}
 
 
@@ -402,6 +425,10 @@ def import_rows(data):
         facility = p["facility"] or p["community_area"] or ""
         if data["work_type"] == "PAYROLL":
             parts = {part["key"]: float(Decimal(part["amount"])) for part in (p.get("pay_components") or [])} if amount is not None else {}
+            if import_kind(data) == "CHW":
+                yield [p["staff_id"], p["name"], p["tin_number"], p["cadre"], p["region"], facility, data["month"], p["days"], amount,
+                       amount, p["currency"], p["mobile"], p["state"], *(parts.get(key) for key, _ in CHW_PARTS)]
+                continue
             yield [p["staff_id"], p["name"], p["tin_number"], p["cadre"], p["region"], facility, data["month"], p["days"], amount, amount,
                    p["currency"], p["bank_name"], p["bank_account_number"], p["bank_branch"], p["state"],
                    *(parts.get(key) for key, _ in CHW_PARTS)]
@@ -411,7 +438,7 @@ def import_rows(data):
 
 
 def import_xlsx(data):
-    columns = IMPORT_COLUMNS[data["work_type"]]
+    columns = IMPORT_COLUMNS[import_kind(data)]
     book = Workbook()
     sheet = book.active
     sheet.title = "Import"
@@ -436,7 +463,7 @@ def import_xlsx(data):
 def import_csv(data):
     output = io.StringIO(newline="")
     writer = csv.writer(output)
-    writer.writerow(IMPORT_COLUMNS[data["work_type"]])
+    writer.writerow(IMPORT_COLUMNS[import_kind(data)])
     for values in import_rows(data):
         writer.writerow(["" if v is None else _csv_text(v) for v in values])
     return ("﻿" + output.getvalue()).encode("utf-8")

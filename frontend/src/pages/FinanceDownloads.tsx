@@ -7,7 +7,9 @@ import { useAction, useApi } from '../hooks';
 import './finance-monthly-report.css';
 
 type WorkType = 'PAYROLL' | 'SERVICES';
-interface Options { work_types: WorkType[]; regions: { id: number; name: string }[]; cadres?: { id: number; name: string }[] }
+/** Payroll is paid in two separate lists: HCP and Data Clerk salaries (bank) and CHW allowances (mobile wallet). */
+type PayGroup = 'SALARY' | 'CHW';
+interface Options { work_types: WorkType[]; regions: { id: number; name: string }[]; cadres?: { id: number; name: string; code?: string }[] }
 interface Person {
   staff_id: number; name: string; cadre: string; region: string; facility: string; community_area: string | null;
   days: number; hours: string; amount: string | null; currency: string; state: string; activities: number;
@@ -37,6 +39,7 @@ export function FinanceDownloads() {
   const [staffId, setStaffId] = useState('');
   const [cadreId, setCadreId] = useState('');
   const [groupBy, setGroupBy] = useState('person');
+  const [payGroup, setPayGroup] = useState<PayGroup>('SALARY');
   const download = useAction();
   const [busy, setBusy] = useState('');
 
@@ -46,9 +49,13 @@ export function FinanceDownloads() {
   }, [options.data, workType, regionId]);
   useEffect(() => { setFacilityId(''); setStaffId(''); }, [regionId, workType]);
   useEffect(() => { setStaffId(''); }, [facilityId, cadreId]);
+  useEffect(() => { setCadreId(''); setStaffId(''); }, [payGroup]);
 
   const facilities = useApi<{ id: number; name: string }[]>(regionId ? `/finance-pack/facilities${qs({ region_id: regionId })}` : null);
-  const selection = { work_type: workType, month, region_id: regionId, facility_id: facilityId, cadre_id: cadreId };
+  const selection = { work_type: workType, month, region_id: regionId, facility_id: facilityId, cadre_id: cadreId,
+    pay_group: workType === 'PAYROLL' ? payGroup : '' };
+  // The salary list leaves CHWs out; the CHW allowance list has CHWs only, so it needs no cadre choice.
+  const cadreChoices = (options.data?.cadres || []).filter((c) => workType !== 'PAYROLL' || c.code !== 'CHW');
   const pack = useApi<Pack>(workType && month ? `/finance-pack${qs(selection)}` : null);
   const files = { ...selection, staff_id: staffId };
   const payroll = workType === 'PAYROLL';
@@ -86,8 +93,22 @@ export function FinanceDownloads() {
                 ))}
               </nav>
             )}
+            {payroll && (
+              <nav className="subnav" aria-label={sw ? 'Orodha ya malipo' : 'Pay list'}>
+                <button type="button" aria-current={payGroup === 'SALARY' ? 'page' : undefined} onClick={() => setPayGroup('SALARY')}>
+                  {sw ? 'Mshahara: HCP na Karani wa Takwimu' : 'Salary: HCP and Data Clerk'}
+                </button>
+                <button type="button" aria-current={payGroup === 'CHW' ? 'page' : undefined} onClick={() => setPayGroup('CHW')}>
+                  {sw ? 'Posho ya CHW' : 'CHW allowance'}
+                </button>
+              </nav>
+            )}
             <p className="muted small">{payroll
-              ? (sw ? 'Mshahara hulipwa na CSO, baada ya Fedha ya Mkoa kusaini na kutuma.' : 'Payroll is paid by the CSO, after Regional Finance signs and sends it.')
+              ? (payGroup === 'CHW'
+                ? (sw ? 'Posho ya mwezi ya CHW hulipwa na CSO kwenye pochi ya simu, kando na mishahara. Faili hizi zina CHW pekee: namba ya simu, siku, kituo na mkoa.'
+                  : 'The CSO pays CHWs their monthly allowance to their mobile wallet, separately from salaries. These files have CHWs only: mobile number, days, facility and region.')
+                : (sw ? 'Mshahara hulipwa na CSO kwenye akaunti ya benki, baada ya Fedha ya Mkoa kusaini na kutuma. CHW hawamo: wako kwenye Posho ya CHW.'
+                  : 'The CSO pays salaries into the bank account, after Regional Finance signs and sends them. CHWs are not in these files: see CHW allowance.'))
               : (sw ? 'Huduma hulipwa na Fedha Kuu FHI360, baada ya Fedha ya Mkoa kuzituma.' : 'Services are paid by FHI360 Central Finance, after Regional Finance sends them.')}</p>
             <div className="filters">
               <Field label={sw ? 'Mwezi wa malipo' : 'Pay month'} hint={payMonthDates(month)}>
@@ -105,12 +126,14 @@ export function FinanceDownloads() {
                   {(facilities.data || []).map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
               </Field>
-              <Field label={sw ? 'Kada' : 'Cadre'}>
-                <select value={cadreId} onChange={(e) => setCadreId(e.target.value)}>
-                  <option value="">{sw ? 'Kada zote' : 'All cadres'}</option>
-                  {(opts.cadres || []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </Field>
+              {!(payroll && payGroup === 'CHW') && (
+                <Field label={sw ? 'Kada' : 'Cadre'}>
+                  <select value={cadreId} onChange={(e) => setCadreId(e.target.value)}>
+                    <option value="">{sw ? 'Kada zote' : 'All cadres'}</option>
+                    {cadreChoices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </Field>
+              )}
               <Field label={sw ? 'Mtu mmoja' : 'One person'}>
                 <select value={staffId} onChange={(e) => setStaffId(e.target.value)} disabled={!people.length}>
                   <option value="">{sw ? 'Watoa huduma wote' : 'All providers'}</option>

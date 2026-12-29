@@ -8,7 +8,7 @@ import pytest
 from openpyxl import load_workbook
 
 from backend.models import PaymentClaim, StaffAssignment, WorkLog
-from backend.services import finance_pack
+from backend.services import finance_pack, payment_forms
 from .test_approval_finance_visibility import approve_to_regional_finance, prepare
 from .test_ctc_facility_approval import no_provider_sms
 from .test_finance_monthly_reports import all_cadres
@@ -134,3 +134,44 @@ def test_regional_finance_sends_a_month_of_services_to_central_finance_at_once(a
     assert len(central) >= 2 and all(p["state"] == "Approved by Central Finance" for p in central)
     sheet = load_workbook(io.BytesIO(get_file(api, "fhifin1", f"what=import&format=xlsx&work_type=SERVICES&month={month}&region_id={region}").content)).active
     assert [c.value for c in sheet[1]] == finance_pack.IMPORT_COLUMNS["SERVICES"] and sheet.max_row >= 3
+
+
+def test_payroll_downloads_keep_chw_allowance_apart_from_salaries(api, db, period, v22):
+    """Regional Finance downloads Payroll as two lists: the salary files leave CHWs out, and the CHW allowance files have
+    CHWs only, with their mobile number, days, facility and region."""
+    rf = v22["finance"]
+    all_cadres(db, rf)
+    log = approve_to_regional_finance(api, prepare(api, db, period, v22, "chw1", "PAYROLL"), rf)
+    month, placement = month_of(db, log["id"]), db.get(StaffAssignment, log["assignment_id"])
+    base = f"work_type=PAYROLL&month={month}&region_id={placement.region_id}"
+    assert "CHW" in {c["code"] for c in api.get("/finance-pack/options", rf)["cadres"]}
+    chw = api.get(f"/finance-pack?{base}&pay_group=CHW", rf)
+    assert chw["pay_group"] == "CHW" and log["staff_id"] in {p["staff_id"] for p in chw["people"]}
+    assert {p["cadre"] for p in chw["people"]} == {chw["people"][0]["cadre"]}  # CHWs only
+    salary = api.get(f"/finance-pack?{base}&pay_group=SALARY", rf)
+    assert log["staff_id"] not in {p["staff_id"] for p in salary["people"]}
+    api.get(f"/finance-pack?{base}&pay_group=BOTH", rf, expect=422)
+
+    staff = db.get(__import__("backend.models", fromlist=["Staff"]).Staff, log["staff_id"])
+    saved = staff.mobile_money_number
+    staff.mobile_money_number = "+255754000222"
+    db.commit()
+    try:
+        one = f"{base}&pay_group=CHW&staff_id={log['staff_id']}"
+        response = get_file(api, rf, f"what=import&format=xlsx&{one}")
+        assert "chw-allowance-import" in response.headers["content-disposition"]
+        sheet = load_workbook(io.BytesIO(response.content)).active
+        header = [c.value for c in sheet[1]]
+        assert header == finance_pack.IMPORT_COLUMNS["CHW"] and "Bank name" not in header
+        row = dict(zip(header, [c.value for c in sheet[2]]))
+        assert row["Mobile number"] == "+255754000222" and row["Total amount"] == 150000 and row["Days filled"] >= 1
+        assert row["Region"] and row["Facility"]
+        form = load_workbook(io.BytesIO(get_file(api, rf, f"what=summary&format=xlsx&{one}").content)).active
+        assert [c.value for c in form[7]] == payment_forms.CHW_PAYROLL_COLUMNS
+        assert form.cell(8, 9).value == "+255754000222" and "allowance" in form.cell(4, 3).value.lower()
+        assert get_file(api, rf, f"what=timesheets&format=pdf&{one}").content.startswith(b"%PDF")
+        # Services are not split: the choice only applies to Payroll.
+        assert api.get(f"/finance-pack?work_type=SERVICES&month={month}&region_id={placement.region_id}&pay_group=CHW", rf)["pay_group"] is None
+    finally:
+        staff.mobile_money_number = saved
+        db.commit()
