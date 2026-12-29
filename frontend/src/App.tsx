@@ -66,7 +66,8 @@ const EVERY_ROLE = ['PROVIDER', 'SUPERVISOR', 'FACILITY_IN_CHARGE', 'CSO_TECHNIC
 const LABELS_SW: Record<string, string> = {
   home: 'Mwanzo', dashboard: 'Dashibodi', 'my-logs': 'Kumbukumbu zangu', 'payment-details': 'Taarifa za malipo', 'backdate-access': 'Ruhusa ya tarehe zilizopita', 'ctc-own-work': 'Kazi ya Mkuu wa CTC',
   rates: 'Viwango vya huduma', 'pay-periods': 'Vipindi vya malipo', 'public-holidays': 'Sikukuu', 'finance-desk': 'Idhinisha na utume', 'routing-queue': 'Huduma za kukagua', 'payroll-to-cso': 'Mshahara kwa CSO', 'finance-downloads': 'Upakuaji wa Fedha', 'bulk-approval': 'Idhinisha majedwali', 'finance-monthly': 'Ripoti ya mwezi', reconciliation: 'Ukaguzi wa fedha',
-  'review-cadres': 'Mgawo wa wakaguzi', worklogs: 'Mapitio ya majedwali', claims: 'Madai ya malipo', batches: 'Makundi ya malipo', budgets: 'Bajeti ya huduma',
+  'review-cadres': 'Mgawo wa wakaguzi', worklogs: 'Mapitio ya majedwali', claims: 'Madai ya malipo', batches: 'Makundi ya malipo',
+  'services-proof': 'Pakia uthibitisho wa malipo', 'salary-proof': 'Malipo ya mishahara na uthibitisho', 'prf-dashboard': 'Dashibodi ya malipo ya Huduma', budgets: 'Bajeti ya huduma',
   'salary-amounts': 'Viwango vya mishahara', cso: 'Malipo ya CSO', 'community-claims': 'Madai ya jamii', staff: 'Daftari la watumishi', organizations: 'Mashirika na mikoa', admin: 'Utawala',
 };
 const DESCRIPTIONS_SW: Record<string, string> = {
@@ -75,7 +76,8 @@ const DESCRIPTIONS_SW: Record<string, string> = {
   'pay-periods': 'Ratiba za kazi na malipo za mikoa', 'public-holidays': 'Sikukuu zinazoonekana kwenye kalenda na majedwali',
   'finance-desk': 'Idhinisha majedwali, tuma Mshahara kwa CSO na Huduma kwa Fedha Kuu', 'routing-queue': 'Idhinisha na upeleke Huduma', 'payroll-to-cso': 'Saini Mshahara na uutume kwa CSO', 'finance-downloads': 'Majedwali, shughuli, malipo na faili la kuingiza', 'bulk-approval': 'Idhinisha majedwali safi kwa pamoja', 'finance-monthly': 'Jumla ya kazi zilizoidhinishwa kwa mwezi', reconciliation: 'Dashibodi ya mshahara, Huduma na bajeti; kilichoidhinishwa dhidi ya kilicholipwa',
   'review-cadres': 'Kada na maeneo ya wakaguzi', worklogs: 'Amua majedwali ya eneo lako', claims: 'Andaa, idhinisha na ufuatilie madai',
-  batches: 'Faili za malipo, makabidhiano na stakabadhi', budgets: 'Bajeti za Huduma za mikoa kwa mwezi', 'salary-amounts': 'Mshahara wa mwezi kwa kila ngazi',
+  batches: 'Faili za malipo, makabidhiano na stakabadhi',
+  'services-proof': 'Huduma: pakia orodha iliyolipwa kwa kila PRF', 'salary-proof': 'Mshahara: rekodi kila mshahara uliolipwa, na uthibitisho wake', budgets: 'Bajeti za Huduma za mikoa kwa mwezi', 'salary-amounts': 'Mshahara wa mwezi kwa kila ngazi',
   cso: 'Malipo, uthibitisho na majedwali ya mishahara', 'community-claims': 'Madai ya jamii na malipo yake', staff: 'Watumishi, vituo vyao na mizunguko',
   organizations: 'Mashirika na mikoa yao', admin: 'Watumiaji, mipangilio na ukaguzi',
 };
@@ -135,13 +137,16 @@ export const PAGES: Page[] = [
     roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'REGIONAL_FINANCE', 'RPM', 'OVERSIGHT', 'COMMUNITY_VERIFIER', 'PROVIDER'],
     render: (target) => <Claims initialTab={target} />,
   },
-  // Optional after-payment pages, hidden from the menu by choice (2026-12-29): PRF dashboard, Payment batches and
-  // Financial audit. Nothing else depends on them; remove `menu: false` to show one again. Proof of payment stays
-  // under Payment claims, and Service budgets stay because Services cannot go to Central Finance without one.
-  { key: 'prf-dashboard', menu: false, label: 'PRF dashboard', description: 'Recorded PRFs, what is paid and the proof of payment', icon: 'chart', group: 'Finance', roles: ['FHI360_FINANCE', 'REGIONAL_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <PrfDashboard /> },
+  // Where each payer records payment with its proof, named for what it is so it is found at once (2026-12-30):
+  // Central Finance for Services, the CSO for Payroll. Both open the place the work is done.
+  { key: 'services-proof', label: 'Upload proof of payment', description: 'Services: upload the paid schedule for each PRF', icon: 'receipt', group: 'Finance', roles: ['FHI360_FINANCE'], render: () => <Claims initialTab="proof" /> },
+  { key: 'salary-proof', label: 'Salary payments and proof', description: 'Payroll: record each salary paid, with its proof', icon: 'check', group: 'Finance', roles: ['CSO_FINANCE'], render: () => <CsoPortal initialSection="export" /> },
+  // Payment batches is an older export path, hidden from the menu (2026-12-29); remove `menu: false` to show it again.
+  // The PRF dashboard and Financial audit came back (2026-12-30): they show who has been paid.
+  { key: 'prf-dashboard', label: 'Services payment dashboard', description: 'PRFs: requested, paid and waiting for proof', icon: 'chart', group: 'Finance', roles: ['FHI360_FINANCE', 'REGIONAL_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <PrfDashboard /> },
   { key: 'batches', menu: false, label: 'Payment batches', description: 'Payment exports, handoffs and receipts', icon: 'layers', group: 'Finance', roles: ['FHI360_FINANCE', 'CSO_FINANCE', 'OVERSIGHT'], render: () => <Batches /> },
   { key: 'budgets', label: 'Service budgets', description: 'Monthly regional Services budgets', icon: 'wallet', group: 'Finance', roles: ['REGIONAL_FINANCE', 'FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <MonthlyServicesBudgets /> },
-  { key: 'reconciliation', menu: false, label: 'Financial audit', description: 'Dashboard of salary, Services and budget; approved against paid', icon: 'shield', group: 'Finance', roles: ['FHI360_FINANCE', 'OVERSIGHT', 'REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <FinanceReconciliation /> },
+  { key: 'reconciliation', label: 'Financial audit', description: 'Dashboard of salary, Services and budget; approved against paid', icon: 'shield', group: 'Finance', roles: ['FHI360_FINANCE', 'OVERSIGHT', 'REGIONAL_FINANCE', 'SUPER_ADMIN'], render: () => <FinanceReconciliation /> },
   { key: 'salary-amounts', label: 'Salary amounts', description: 'Monthly salary for each scale', icon: 'wallet', group: 'Finance', roles: ['FHI360_FINANCE', 'SUPER_ADMIN'], render: () => <SalaryAmounts /> },
   { key: 'cso', label: 'CSO payments', description: 'Payments, proof and salary timesheets', icon: 'wallet', group: 'Finance', roles: ['CSO_FINANCE'], render: (target) => <CsoPortal initialSection={target === 'salary' ? 'export' : undefined} /> },
   { key: 'community-claims', label: 'Community claims', description: 'Community claims and direct payment', icon: 'users', group: 'Finance', roles: ['PROVIDER', 'COMMUNITY_VERIFIER', 'TECHNICAL_OFFICER', 'CSO_FINANCE', 'OVERSIGHT', 'SUPER_ADMIN'], render: () => <CommunityClaims /> },
