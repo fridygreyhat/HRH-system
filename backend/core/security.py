@@ -34,6 +34,21 @@ def hash_passwords(passwords: list[str]) -> list[str]:
         return list(pool.map(hash_password, passwords))
 
 
+def find_user(db: Session, typed: str):
+    """The account a typed username names. Capitals and spaces around it are ignored (phones capitalise the first
+    letter: "Admin" is admin); an account whose name matches exactly comes first."""
+    typed = (typed or "").strip()[:100]
+    from sqlalchemy import func
+    return (db.query(User).filter(func.lower(User.username) == typed.lower())
+            .order_by((User.username != typed).asc(), User.id).with_for_update().first())
+
+
+def username_taken(db: Session, username: str) -> bool:
+    """A new username must differ from every existing one by more than capitals, or sign-in could not tell them apart."""
+    from sqlalchemy import func
+    return db.query(User.id).filter(func.lower(User.username) == (username or "").strip().lower()).first() is not None
+
+
 def verify_password(password: str, hashed: str) -> bool:
     encoded = password.encode("utf-8")
     if len(encoded) > 72:

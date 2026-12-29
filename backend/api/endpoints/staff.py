@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from ...core import audit as system_audit
 from ...core.roles import CENTRAL_ADMIN, CSO_FINANCE, FHI360_FINANCE, PROVIDER, REGIONAL_ADMIN, SYSTEM_ADMIN
-from ...core.security import CurrentUser, get_current_user, hash_password, require_roles
+from ...core.security import CurrentUser, get_current_user, hash_password, require_roles, username_taken
 from ...core.phones import same_number, tz_mobile
 from ...core.national_id import mask_id
 from ...core.tin import mask_tin, tin_number
@@ -490,7 +490,9 @@ def create_login(staff_id: int, body: LoginIn, db: Session = Depends(get_db), cu
         raise HTTPException(status_code=404, detail="Staff member not found")
     if staff.user_id:
         raise HTTPException(status_code=409, detail="This staff member already has a login")
-    user = User(username=body.username, hashed_password=hash_password(body.temporary_password), full_name=staff.legal_name,
+    if username_taken(db, body.username):
+        raise HTTPException(status_code=409, detail="Username or phone already used by another account")
+    user = User(username=body.username.strip(), hashed_password=hash_password(body.temporary_password), full_name=staff.legal_name,
                 phone=staff.verified_phone, must_change_password=True)
     db.add(user)
     try:
