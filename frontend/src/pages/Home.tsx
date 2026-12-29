@@ -385,7 +385,7 @@ function summaries(rows: Rows, me: Me, has: (...roles: string[]) => boolean, lan
         title: sw ? 'Zilizosubiri muda mrefu' : 'Waiting longest',
         more: { label: sw ? 'Yote' : 'See all', page: 'worklogs' },
         items: waiting.slice(0, 5).map((row, index) => (
-          <button type="button" className="home-row" key={row.id ?? index} onClick={() => navigate('worklogs', row.work_type)}>
+          <button type="button" className="home-row" key={row.id ?? index} onClick={() => navigate('worklogs', row.id ? `${row.work_type}-${row.id}` : row.work_type)}>
             <span className="home-row-main"><PersonCell name={row.staff_name} sub={row.facility_name || row.region_name} /></span>
             <span className="home-row-side"><WorkTypeChip type={row.work_type} cadre={row.cadre_code} /><span className={`home-age${row.hours_in_status >= 24 ? ' is-late' : ''}`}>{waitedText(row.hours_in_status, sw)}</span></span>
           </button>

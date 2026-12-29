@@ -12,9 +12,10 @@ jest.mock('../AuthContext', () => ({
 jest.mock('../hooks', () => ({
   useApi: jest.fn(() => ({ data: [], loading: false, error: null, reload: jest.fn() })),
 }));
-jest.mock('../components/worklogs/WorkLogDrawer', () => ({ WorkLogDrawer: () => null }));
+const mockDrawer = jest.fn(() => null);
+jest.mock('../components/worklogs/WorkLogDrawer', () => ({ WorkLogDrawer: (props) => mockDrawer(props) }));
 
-beforeEach(() => { useApi.mockClear(); mockLang = undefined; });
+beforeEach(() => { useApi.mockClear(); mockDrawer.mockClear(); mockLang = undefined; });
 
 test('RM starts on the records waiting for them and can select Payroll', () => {
   mockRoles = ['RPM'];
@@ -80,4 +81,25 @@ test('the approval and payment guide box is no longer shown on the review list',
   mockRoles = ['TECHNICAL_OFFICER'];
   const html = renderToStaticMarkup(<ReviewWorkLogs />);
   expect(html).not.toContain('How Services and Payroll move through approval and payment');
+});
+
+test('a timesheet opened from Home shows at once, with the next waiting one a click away', () => {
+  mockRoles = ['TECHNICAL_OFFICER'];
+  useApi.mockImplementation(() => ({ data: [{ id: 5, work_type: 'PAYROLL', status: 'PENDING_TECHNICAL_REVIEW', hours_in_status: 3 },
+    { id: 7, work_type: 'PAYROLL', status: 'PENDING_TECHNICAL_REVIEW', hours_in_status: 1 }], loading: false, error: null, reload: jest.fn() }));
+  renderToStaticMarkup(<ReviewWorkLogs initialType="PAYROLL" initialLogId={5} />);
+  expect(useApi.mock.calls.map(([path]) => path)).toContain('/worklogs?queue=true&work_type=PAYROLL');
+  const props = mockDrawer.mock.calls[0][0];
+  expect(props.logId).toBe(5);
+  expect(typeof props.onNext).toBe('function');  // goes on to timesheet 7 without the list
+  useApi.mockImplementation(() => ({ data: [], loading: false, error: null, reload: jest.fn() }));
+});
+
+test('nothing else waiting: no next button', () => {
+  mockRoles = ['TECHNICAL_OFFICER'];
+  useApi.mockImplementation(() => ({ data: [{ id: 5, work_type: 'PAYROLL', status: 'PENDING_TECHNICAL_REVIEW', hours_in_status: 3 }],
+    loading: false, error: null, reload: jest.fn() }));
+  renderToStaticMarkup(<ReviewWorkLogs initialType="PAYROLL" initialLogId={5} />);
+  expect(mockDrawer.mock.calls[0][0].onNext).toBeUndefined();
+  useApi.mockImplementation(() => ({ data: [], loading: false, error: null, reload: jest.fn() }));
 });

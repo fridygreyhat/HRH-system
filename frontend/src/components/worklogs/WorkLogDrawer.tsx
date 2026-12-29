@@ -236,7 +236,8 @@ function snapshotFundingSourceId(log: WorkLogDetail): string {
 }
 
 /** Reviewer detail drawer for one work log. Buttons come only from the server's `available_actions`. */
-export function WorkLogDrawer({ logId, onClose, onChanged }: { logId: number; onClose: () => void; onChanged?: () => void }) {
+/** onNext: after a decision, open the next timesheet waiting for this reviewer, without going back to the list. */
+export function WorkLogDrawer({ logId, onClose, onChanged, onNext }: { logId: number; onClose: () => void; onChanged?: () => void; onNext?: () => void }) {
   const { hasRole, lang: authLang } = useAuth();
   const lang = authLang === 'sw' ? 'sw' : 'en';
   const sw = lang === 'sw';
@@ -501,6 +502,11 @@ export function WorkLogDrawer({ logId, onClose, onChanged }: { logId: number; on
             </div>
           )}
           <Alert kind="success">{notice}</Alert>
+          {notice && onNext && (
+            <div className="row">
+              <button type="button" className="btn btn-primary btn-sm" onClick={onNext}>{tr('Next waiting timesheet →', 'Jedwali linalofuata linalosubiri →')}</button>
+            </div>
+          )}
           <DevCodeNotice code={devOtp} label={tr('Provider code (test mode only)', 'Namba ya mtoa huduma (majaribio tu)')} />
 
           {log.location_exception_count > 0 && (
