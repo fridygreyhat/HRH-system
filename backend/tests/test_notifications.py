@@ -36,7 +36,7 @@ def test_stage_notifications_are_queued_and_delivered_by_the_worker(api, period,
     assert "TZS" not in body
 
 
-def test_reminders_after_24_hours_without_duplicates(api, period, db, each_timesheet_sms, monkeypatch):
+def test_reminders_after_12_hours_without_duplicates(api, period, db, each_timesheet_sms, monkeypatch):
     from datetime import timedelta
     from backend import worker
     from backend.models import utcnow
@@ -48,12 +48,12 @@ def test_reminders_after_24_hours_without_duplicates(api, period, db, each_times
     api.post(f"/worklogs/{log['id']}/actions/submit", "hcp1", {"attest": True})
     assert run_reminders(db) == 0 or not _outbox(db, log["id"], "WORKLOG_REMINDER")
     db.execute(text("update work_logs set status_changed_at = :pending where id = :i"),
-               {"i": log["id"], "pending": now - timedelta(hours=24) + timedelta(seconds=1)})
+               {"i": log["id"], "pending": now - timedelta(hours=12) + timedelta(seconds=1)})
     db.commit()
     run_reminders(db)
     assert not _outbox(db, log["id"], "WORKLOG_REMINDER")
     db.execute(text("update work_logs set status_changed_at = :pending where id = :i"),
-               {"i": log["id"], "pending": now - timedelta(hours=24)})
+               {"i": log["id"], "pending": now - timedelta(hours=12)})
     db.commit()
     run_reminders(db)
     assert len(_outbox(db, log["id"], "WORKLOG_REMINDER")) == 1
@@ -62,12 +62,12 @@ def test_reminders_after_24_hours_without_duplicates(api, period, db, each_times
     db.execute(text("update work_logs set status_changed_at = :pending where id = :i"),
                {"i": log["id"], "pending": now - timedelta(hours=100)})
     db.execute(text("update sms_outbox set created_at = :sent where related_id = :i and event_name = 'WORKLOG_REMINDER'"),
-               {"i": log["id"], "sent": now - timedelta(hours=24) + timedelta(seconds=1)})
+               {"i": log["id"], "sent": now - timedelta(hours=12) + timedelta(seconds=1)})
     db.commit()
     run_reminders(db)
     assert len(_outbox(db, log["id"], "WORKLOG_REMINDER")) == 1
     db.execute(text("update sms_outbox set created_at = :sent where related_id = :i and event_name = 'WORKLOG_REMINDER'"),
-               {"i": log["id"], "sent": now - timedelta(hours=24)})
+               {"i": log["id"], "sent": now - timedelta(hours=12)})
     db.commit()
     run_reminders(db)
     assert len(_outbox(db, log["id"], "WORKLOG_REMINDER")) == 2
