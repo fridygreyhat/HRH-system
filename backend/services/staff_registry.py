@@ -12,7 +12,7 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.orm import Session
 
 from ..core.phones import same_number, tz_mobile
-from ..core.national_id import identity
+from ..core.national_id import identity, roster_identity
 from ..core.tin import tin_number
 from ..core import audit as system_audit
 from ..core.roles import PROVIDER
@@ -344,8 +344,8 @@ def import_roster(db: Session, current: CurrentUser, filename: str, content: str
                 tin = _checked_tin(db, row.get("tin_number"), staff.id if staff else None)
                 # The National ID (or Voter ID) and the TIN may be left blank and added later on the staff record. A number
                 # that is given must be valid and belong to no one else.
-                id_kind, id_no = checked_identity(db, row.get("id_type"), row.get("id_number"), staff.id if staff else None,
-                                                  required=False)
+                id_kind, id_no = checked_identity(db, *roster_identity(row.get("id_type"), row.get("id_number")),
+                                                  staff.id if staff else None, required=False)
                 if staff:
                     current_row = db.query(StaffAssignment).filter(StaffAssignment.staff_id == staff.id, StaffAssignment.end_date.is_(None)).first()
                     # A regional admin may only change people who currently work in their own region.

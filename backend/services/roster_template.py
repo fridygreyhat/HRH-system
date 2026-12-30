@@ -30,8 +30,9 @@ GUIDE = {  # column: (what to enter, example)
     "last_name": ("Last name (surname).", "Mwakyusa"),
     "phone": ("Mobile number. It identifies the person: a number already registered moves that person to the "
               "place on this row instead of adding someone new. Spaces and dashes are ignored.", "0712345678"),
-    "id_type": ("Identity document: NIDA for the National ID, VOTER for the Voter ID. Leave blank with id_number if the "
-                "person has no number yet; add it later on their staff record.", "NIDA"),
+    "id_type": ("Identity document: NIDA for the National ID, VOTER for the Voter ID. Optional: with no id_number the "
+                "person is still imported and the ID is added later on their staff record. A 20-digit number with no "
+                "type is read as NIDA.", "NIDA"),
     "id_number": ("The ID number as on the card. NIDA: 20 digits (dashes optional). Voter ID: letters and digits as "
                   "printed. One number belongs to one person only.", "19900101-12345-12345-12"),
     "tin_number": ("Taxpayer Identification Number (TIN), 9 digits, if the person has one. Leave blank otherwise.", "123-456-789"),

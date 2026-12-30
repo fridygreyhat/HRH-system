@@ -55,6 +55,23 @@ def identity(kind: Optional[str], number: Optional[str], required: bool) -> tupl
     return kind, number
 
 
+def roster_identity(kind: Optional[str], number: Optional[str]) -> tuple[Optional[str], Optional[str]]:
+    """A roster cell pair read the way people fill spreadsheets: a type with no number is no ID (to add later), and a
+    number with no type is a National ID when it has 20 digits, a Voter ID when it has letters."""
+    if not str(number or "").strip():
+        return None, None
+    if not str(kind or "").strip():
+        text = re.sub(r"[\s-]", "", str(number)).upper()
+        if NIDA_DIGITS.fullmatch(text):
+            kind = "NIDA"
+        elif re.search(r"[A-Z]", text):
+            kind = "VOTER"
+        else:
+            raise ValueError("Choose the ID type (NIDA or VOTER) for this number: it is not a 20-digit National ID. "
+                             "Or leave both cells blank and add it later.")
+    return kind, number
+
+
 def mask_id(value: Optional[str]) -> Optional[str]:
     """For people who may see the record but not the person's identity number: the last four characters only."""
     return f"•••{value[-4:]}" if value else value
