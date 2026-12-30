@@ -22,14 +22,14 @@ DEFAULTS: dict[str, Any] = {
     "gps_capture_events": ["ENTRY", "SUBMIT"],
     # Refuse a submission that arrives without a location fix (the location is still never auto-rejected).
     "gps_required_on_submit": False,
-    "reminder_after_hours": 24,
-    "reminder_repeat_hours": 24,
+    "reminder_after_hours": 12,
+    "reminder_repeat_hours": 12,
     # Reviewers get one summary SMS of new timesheets (at most every N hours), not one SMS per timesheet.
     "reviewer_sms_each_timesheet": False,
     "review_digest_hours": 3,
     # Reviewer summaries and reminders are only sent between these local hours.
     "sms_send_from_hour": 7,
-    "sms_send_until_hour": 19,
+    "sms_send_until_hour": 20,
     # Providers who have not submitted get a reminder on these days of the month, at this local hour.
     "submit_reminder_days": [23, 25],
     "submit_reminder_hour": 8,

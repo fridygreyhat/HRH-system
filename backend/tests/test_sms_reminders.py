@@ -44,7 +44,7 @@ def test_registration_needs_an_active_tanzanian_mobile_and_sends_a_welcome_sms(a
     assert api.get(f"/staff/{staff.id}", "central1")["phone_check"]["status"] == "SENT"
 
 
-def test_reviewers_get_one_summary_then_a_daily_reminder_not_one_sms_per_timesheet(api, db, period, v22, all_day_sms):
+def test_reviewers_get_one_summary_then_a_reminder_every_12_hours_not_one_sms_per_timesheet(api, db, period, v22, all_day_sms):
     logs = [prepare(api, db, period, v22, who, "PAYROLL") for who in ("chw1", "hcp1")]
     supervisor = db.query(User).filter_by(username="supervisor1").one()
     assert all(log["status"] == "PENDING_CTC_VERIFICATION" for log in logs)
@@ -60,18 +60,47 @@ def test_reviewers_get_one_summary_then_a_daily_reminder_not_one_sms_per_timeshe
     reminders.run_reviewer_sms(db)
     assert db.query(SMSOutbox).filter_by(user_id=supervisor.id, event_name="REVIEW_DIGEST").count() == 1  # not again within 3 hours
 
-    # After 24 hours: one reminder of everything overdue, not repeated within the day.
+    # After 12 hours: one reminder of everything overdue, not repeated within 12 hours.
     for log in logs:
-        db.get(WorkLog, log["id"]).status_changed_at = utcnow() - timedelta(hours=25)
+        db.get(WorkLog, log["id"]).status_changed_at = utcnow() - timedelta(hours=13)
     db.commit()
     reminders.run_reviewer_sms(db)
     reminders.run_reviewer_sms(db)
     overdue = db.query(SMSOutbox).filter_by(user_id=supervisor.id, event_name="REVIEW_OVERDUE").all()
-    assert len(overdue) == 1 and "24" in overdue[0].message_body
+    assert len(overdue) == 1 and "12" in overdue[0].message_body
+
+    # 11 hours later, still nothing; on the hourly run 12 hours later (a few minutes short is fine), again.
+    overdue[0].created_at = utcnow() - timedelta(hours=11)
+    db.commit()
+    reminders.run_reviewer_sms(db)
+    assert db.query(SMSOutbox).filter_by(user_id=supervisor.id, event_name="REVIEW_OVERDUE").count() == 1
+    overdue[0].created_at = utcnow() - timedelta(hours=11, minutes=55)
+    db.commit()
+    reminders.run_reviewer_sms(db)
+    assert db.query(SMSOutbox).filter_by(user_id=supervisor.id, event_name="REVIEW_OVERDUE").count() == 2
+
+    # Once the timesheets are dealt with, the reminders stop.
+    for log in logs:
+        db.get(WorkLog, log["id"]).status = "REJECTED"
+    for sms in db.query(SMSOutbox).filter_by(user_id=supervisor.id, event_name="REVIEW_OVERDUE"):
+        sms.created_at = utcnow() - timedelta(hours=13)
+    db.commit()
+    still_waiting = supervisor.id in reminders.waiting_by_reviewer(db)  # other tests may leave timesheets with them
+    reminders.run_reviewer_sms(db)
+    assert db.query(SMSOutbox).filter_by(user_id=supervisor.id, event_name="REVIEW_OVERDUE").count() == (3 if still_waiting else 2)
 
 
 def test_nothing_is_sent_to_reviewers_outside_the_sending_hours(db):
     assert reminders.run_reviewer_sms(db, now=datetime.now(TZ).replace(hour=22)) == 0
+    assert reminders.run_reviewer_sms(db, now=datetime.now(TZ).replace(hour=6)) == 0
+
+
+def test_the_sending_hours_fit_a_morning_and_an_evening_reminder(db):
+    from backend.core.settings import get_setting
+    assert reminders._sending_hours(db, datetime.now(TZ).replace(hour=7))
+    assert reminders._sending_hours(db, datetime.now(TZ).replace(hour=19))  # 07:00 + 12 hours
+    assert not reminders._sending_hours(db, datetime.now(TZ).replace(hour=20))
+    assert get_setting(db, "reminder_after_hours") == get_setting(db, "reminder_repeat_hours") == 12
 
 
 def test_providers_who_have_not_submitted_are_reminded_on_the_23rd_and_25th(api, db):

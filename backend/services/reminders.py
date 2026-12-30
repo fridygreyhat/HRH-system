@@ -1,7 +1,7 @@
 """Scheduled SMS: reviewer summaries and reminders, and the monthly reminder to providers who have not submitted.
 
 With 1,000+ timesheets a region, reviewers get one summary SMS of what is new (at most every few hours) and one daily
-reminder of what has waited over 24 hours, not one SMS per timesheet. Providers who have not submitted the month's
+reminder every 12 hours of what has waited over 12 hours, not one SMS per timesheet. Providers who have not submitted the month's
 timesheet get a reminder on the set days (23rd and 25th). Everything runs from the background worker every hour.
 """
 from datetime import datetime, timedelta
@@ -19,6 +19,8 @@ from .scope import users_in_scope_for
 from . import worklog_workflow as wf
 
 EDITABLE = {wf.DRAFT, wf.RETURNED, wf.REJECTED}
+# The worker runs hourly and each run takes a moment, so "12 hours since the last SMS" would otherwise slip to 13.
+SLACK = timedelta(minutes=10)
 
 
 def _local_now():
@@ -57,8 +59,8 @@ def _last_sent(db, event):
 
 
 def run_reviewer_sms(db, now=None):
-    """One summary of new timesheets per reviewer (at most every review_digest_hours), and one daily reminder of those
-    waiting longer than reminder_after_hours. Only within the sending hours."""
+    """One summary of new timesheets per reviewer (at most every review_digest_hours), and a reminder of those
+    waiting longer than reminder_after_hours, repeated every reminder_repeat_hours until they are dealt with. Only within the sending hours."""
     now_local = now or _local_now()
     if get_setting(db, "reviewer_sms_each_timesheet") or not _sending_hours(db, now_local):
         return 0
@@ -70,14 +72,14 @@ def run_reviewer_sms(db, now=None):
     sent = 0
     for user_id, (user, arrivals) in waiting_by_reviewer(db).items():
         previous = last_digest.get(user_id)
-        if previous is None or previous <= now - digest_every:
+        if previous is None or previous <= now - digest_every + SLACK:
             new = [t for t in arrivals if previous is None or t > previous]
             if new:
                 notifications.enqueue(db, "REVIEW_DIGEST", user, None, count=len(new), total=len(arrivals))
                 sent += 1
         overdue = [t for t in arrivals if t <= now - timedelta(hours=after)]
         reminded = last_overdue.get(user_id)
-        if overdue and (reminded is None or reminded <= now - repeat):
+        if overdue and (reminded is None or reminded <= now - repeat + SLACK):
             notifications.enqueue(db, "REVIEW_OVERDUE", user, None, count=len(overdue), hours=after)
             sent += 1
     db.commit()

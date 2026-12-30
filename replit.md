@@ -268,8 +268,12 @@ from the real bootstrap password.
   it does not reopen closed periods, permit Sundays, bypass hour limits, or
   change approval status. The system setting `backdate_grace_hours` controls
   the normal deadline.
-- Reviewer reminders start **24 hours** after submission into a pending stage
-  and repeat no more than once every **24 hours** while it remains unresolved.
+- Reviewer reminders start **12 hours** after submission into a pending stage
+  and repeat every **12 hours** while it remains unresolved (changed from 24 on
+  2026-12-30 at the owner's request). Reviewers also get a summary SMS of new
+  timesheets as they arrive (at most every 3 hours). SMS go out between 07:00
+  and 20:00 only (so a 07:00 reminder repeats at 19:00); one due at night goes
+  at 07:00.
   Each new review stage starts a new pending clock. The worker checks hourly.
   This reminder policy is separate from the temporarily disabled backdating limit.
 - Reviewer summaries aggregate visible provider logs by calendar month, even for
