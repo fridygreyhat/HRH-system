@@ -2,7 +2,7 @@ services:
   db:
     restart: unless-stopped
     # The same major version as the live database (PostgreSQL 18), so a backup restores either way.
-    image: postgres:15
+    image: postgres:18
     environment:
       POSTGRES_USER: hrh_user
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
